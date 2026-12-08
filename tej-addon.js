@@ -25,8 +25,8 @@
     const n = Number(value);
     return Number.isFinite(n) ? n.toLocaleString("zh-TW", {maximumFractionDigits:digits}) : "—";
   };
-  const isAdmin = () => typeof window.isAdminUser === "function" && window.isAdminUser();
   const token = () => sessionStorage.getItem("TWSE_GOOGLE_ID_TOKEN") || "";
+  const isGoogleLoggedIn = () => Boolean(token() && Number(sessionStorage.getItem("TWSE_GOOGLE_EXP") || 0) > Date.now()/1000);
 
   function message(id, value, error=false) {
     const node = $(id);
@@ -37,9 +37,9 @@
   }
 
   function guard() {
-    if (isAdmin()) return true;
+    if (isGoogleLoggedIn()) return true;
     $("tej-access-warning")?.classList.remove("hidden");
-    message("tej-access-warning", "TEJ 專業資料僅開放管理員 Google 帳號。請先使用網站右上角的管理員帳號登入。", true);
+    message("tej-access-warning", "請先使用網站右上角的 Google 登入。登入後，系統會再確認你的帳號是否已獲得 TEJ 授權。", true);
     return false;
   }
 
@@ -365,7 +365,14 @@
         return;
       }
       if (page) page.classList.add("hidden");
-      return original.apply(this, arguments);
+      const result = original.apply(this, arguments);
+      // The original navigator only knows pages 1-4. Explicitly clear TEJ's
+      // active style when navigating back to any of those pages.
+      if (tab) {
+        tab.classList.remove("tab-active");
+        tab.className = "nav-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:bg-slate-800/80 border border-slate-800 transition whitespace-nowrap flex items-center gap-2";
+      }
+      return result;
     };
     wrapped._tejWrapped = true;
     window.switchPage = wrapped;
@@ -440,14 +447,14 @@
 
   async function init() {
     if (state.initialized) {
-      if (isAdmin() && !state.status) refreshStatus();
+      if (isGoogleLoggedIn() && !state.status) refreshStatus();
       return;
     }
     state.initialized = true;
-    if (isAdmin()) refreshStatus();
+    if (isGoogleLoggedIn()) refreshStatus();
     else {
       $("tej-access-warning")?.classList.remove("hidden");
-      message("tej-access-warning", "TEJ 專業資料需管理員 Google 登入。", true);
+      message("tej-access-warning", "請先使用網站右上角的 Google 登入；登入後會自動檢查 TEJ 使用授權。", true);
     }
   }
 
