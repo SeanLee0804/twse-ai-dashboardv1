@@ -41,7 +41,7 @@
 - `TEJ_API_KEY` 只由 Python 後端讀取 Render 環境變數。
 - 前端不會取得 TEJ API Key。
 - TEJ 路由需要 Google Bearer ID Token，後端會重新向 Google 驗證。
-- 僅 `AI_ALLOWED_EMAILS` 清單中的帳號能讀取 TEJ 資料。
+- 僅 `TEJ_ALLOWED_EMAILS` 清單中的 Google 帳號能讀取 TEJ 資料；此名單與 Gemini/AI 的 `AI_ALLOWED_EMAILS` 完全分開。
 - 後端不記錄 TEJ API Key；API 使用狀態不回傳金鑰。
 - TEJ 個股查詢必須以 `coid`、`mdate` 限定公司與日期；metadata 不支援必要條件時，後端會拒絕未篩選的大量查詢。
 - 會計字典優先只查財報資料實際用到的科目代碼，降低 API rows 額度消耗。
@@ -63,11 +63,12 @@
 ## 部署
 
 1. 將 ZIP 根目錄全部檔案上傳至原本 `twse-ai-dashboardv1` 根目錄。
-2. Render → `twse-ai-data-api` → Environment 新增 `TEJ_API_KEY`。
-3. 保留既有 `GOOGLE_CLIENT_ID`、`ALLOWED_ORIGINS`、`AI_ALLOWED_EMAILS`、`GEMINI_API_KEY` 與原本 FinMind 設定。
-4. 重新部署 Render，確認 `/api/health` 正常。
-5. GitHub Pages 更新後，使用管理員 Google 帳號登入。
-6. 個股頁點「TEJ 財報／籌碼」，或上方導覽列進入「TEJ 專業研究」。
+2. Render → `twse-ai-data-api` → Environment 設定 `TEJ_API_KEY`。
+3. 設定 `TEJ_ALLOWED_EMAILS`，以逗號分隔允許使用 TEJ 的 Google Email，例如 `034sean0804@gmail.com,user1@gmail.com,user2@gmail.com`。此名單不會開放 Gemini 管理功能。
+4. 保留既有 `GOOGLE_CLIENT_ID`、`ALLOWED_ORIGINS`、`AI_ALLOWED_EMAILS`、`GEMINI_API_KEY` 與原本 FinMind 設定。
+5. 重新部署 Render，確認 `/api/health` 正常。
+6. GitHub Pages 更新後，使用已列入 `TEJ_ALLOWED_EMAILS` 的 Google 帳號登入。
+7. 個股頁點「TEJ 財報／籌碼」，或上方導覽列進入「TEJ 專業研究」。
 
 ## 本機測試
 
