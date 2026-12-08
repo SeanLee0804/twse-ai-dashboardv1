@@ -147,6 +147,24 @@ async function loadUniverse(refresh=false){
  })();
  return model.loadingMarket;
 }
+// Expose only verified market quotes to the existing Gemini prompt; never read the bundled demo STOCK_DB prices.
+window.getRealMarketAiContext=function(extraCode=''){
+ const codes=[...new Set([...FALLBACK,String(extraCode||'').trim()].filter(code=>/^(?:\d{4}|00\d{3,4})$/.test(code)))];
+ return codes.map(code=>{
+   const item=model.map.get(code);
+   if(!item || !(Number(item.price)>0))return null;
+   const price=Number(item.price);
+   const change=item.change!==null && item.change!==undefined && item.change!=='' && Number.isFinite(Number(item.change))?Number(item.change):null;
+   const previousClose=change!==null && price-change>0 ? price-change : null;
+   return {
+     code:item.code,name:item.name,market:item.market||'未知',
+     price,previousClose,change,
+     changePercent:previousClose!==null?Number((change/previousClose*100).toFixed(2)):null,
+     date:item.date||null,asOf:item.asOf||null,
+     dataSource:item.source||'官方行情來源未標示',quality:item.quality||'unknown'
+   };
+ }).filter(Boolean);
+};
 window.syncAllRealFinMindData=async function(notify=false){
  const ok=await loadUniverse(true);
  if(notify)showToast(ok?'已更新可取得的官方交易日行情（請查看交易日期）':'資料更新失敗；請查看全市場狀態提示');
