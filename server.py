@@ -734,8 +734,12 @@ def candles_no_cache(code, window, token):
         pass
     return candles(code,window)
 
+# TWSE Pro × TEJ integration: keep TEJ keys server-side and preserve existing routes.
+import tej_integration as _twse_tej_integration
+_twse_tej_integration.install(globals())
+
 if __name__ == '__main__':
     print(f'\nTWSE Pro 資料服務：http://{HOST}:{PORT}/')
-    print('資料來源：TWSE / TPEx 官方公開資料；FinMind 歷史日 K 可選擇使用既有 Token')
+    print('資料來源：TWSE / TPEx / FinMind；TEJ 專業研究需設定 TEJ_API_KEY 並使用管理員登入。')
     print('停止：Ctrl + C\n')
     ThreadingHTTPServer((HOST,PORT),Handler).serve_forever()
