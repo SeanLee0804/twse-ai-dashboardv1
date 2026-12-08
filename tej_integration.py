@@ -7,8 +7,6 @@ Python 3.9+; standard library only.
 """
 from __future__ import annotations
 
-import gzip
-import io
 import json
 import os
 import re
@@ -99,56 +97,6 @@ def _api_key():
     return value
 
 
-def _decode_response_body(raw, headers=None):
-    """Decode TEJ response bytes, including gzip bodies returned with or without headers."""
-    headers = headers or {}
-    try:
-        encoding = str(headers.get("Content-Encoding", "") or "").lower()
-    except Exception:
-        encoding = ""
-
-    is_gzip = "gzip" in encoding or bytes(raw[:3]) == b"\x1f\x8b\x08"
-    if is_gzip:
-        try:
-            with gzip.GzipFile(fileobj=io.BytesIO(raw), mode="rb") as stream:
-                decoded = stream.read(_MAX_BYTES + 1)
-            if len(decoded) > _MAX_BYTES:
-                raise TejError("TEJ 解壓縮後資料超過安全大小限制，請縮小查詢範圍。", 502)
-            return decoded
-        except TejError:
-            raise
-        except (OSError, EOFError, ValueError) as exc:
-            raise ValueError("TEJ GZIP 回應解壓縮失敗：" + str(exc)[:100])
-    return raw
-
-
-def _response_text(raw, headers=None):
-    decoded = _decode_response_body(raw, headers)
-    charset = "utf-8-sig"
-    try:
-        if hasattr(headers, "get_content_charset"):
-            charset = headers.get_content_charset() or charset
-    except Exception:
-        pass
-    return decoded.decode(charset, "replace")
-
-
-def _error_detail(text):
-    """Extract a useful message from JSON error payloads, otherwise return text."""
-    try:
-        payload = json.loads(text)
-    except (TypeError, ValueError):
-        return str(text).strip() or "上游服務未提供錯誤內容"
-    if isinstance(payload, dict):
-        for name in ("error", "message", "detail", "msg", "description"):
-            value = payload.get(name)
-            if isinstance(value, dict):
-                value = value.get("message") or value.get("detail") or value.get("error")
-            if value:
-                return str(value)
-    return json.dumps(payload, ensure_ascii=False)
-
-
 def _api_json(path, params=None, timeout=24, include_key=True):
     key = _api_key()
     query = dict(params or {})
@@ -156,18 +104,13 @@ def _api_json(path, params=None, timeout=24, include_key=True):
         query["api_key"] = key
     base = os.environ.get("TEJ_API_BASE", "https://api.tej.com.tw/api/").strip().rstrip("/") + "/"
     url = base + str(path).lstrip("/") + "?" + urlencode(query, doseq=True)
-    request = Request(url, headers={
-        "User-Agent": "TWSE-Pro-TEJ/2.0",
-        "Accept": "application/json",
-        "Accept-Encoding": "gzip",
-    })
+    request = Request(url, headers={"User-Agent": "TWSE-Pro-TEJ/2.0", "Accept": "application/json"})
     try:
         with urlopen(request, timeout=timeout) as response:
             raw = response.read(_MAX_BYTES + 1)
-            headers = response.headers
         if len(raw) > _MAX_BYTES:
             raise TejError("TEJ 回傳資料超過安全大小限制，請縮小日期範圍或每頁筆數。", 502)
-        payload = json.loads(_response_text(raw, headers))
+        payload = json.loads(raw.decode("utf-8-sig"))
         if isinstance(payload, dict) and payload.get("error"):
             detail = payload.get("error")
             if isinstance(detail, dict):
@@ -176,16 +119,10 @@ def _api_json(path, params=None, timeout=24, include_key=True):
         return payload
     except HTTPError as exc:
         try:
-            error_raw = exc.read(_MAX_BYTES + 1)
-            if len(error_raw) > _MAX_BYTES:
-                detail = "TEJ 錯誤回應超過安全大小限制"
-            else:
-                detail = _error_detail(_response_text(error_raw, exc.headers))
-        except TejError:
-            raise
-        except Exception as decode_exc:
-            detail = "TEJ 錯誤回應解碼失敗：" + str(decode_exc)[:100]
-        detail = detail.replace(key, "***")[:300]
+            detail = exc.read(4096).decode("utf-8", "replace")
+        except Exception:
+            detail = "上游服務拒絕請求"
+        detail = detail.replace(key, "***")[:180]
         if exc.code in (401, 403):
             raise TejError("TEJ API Key 無效、到期，或目前方案沒有該資料表權限。", 403)
         if exc.code == 404:
@@ -736,15 +673,15 @@ def _candles(code, window):
 def _authorize_request(handler, ns):
     auth = handler.headers.get("Authorization", "")
     if not auth.startswith("Bearer "):
-        raise TejError("TEJ 專業資料需要管理員 Google 登入。", 401)
+        raise TejError("使用 TEJ 專業研究前，請先登入 Google 帳號。", 401)
     verifier = ns.get("verify_google_id_token")
     if not callable(verifier):
         raise TejError("後端 Google 身分驗證尚未初始化。", 503)
     user = verifier(auth[7:].strip())
     email = str(user.get("email", "")).strip().lower()
-    allowed = ns.get("AI_ALLOWED_EMAILS") or set()
+    allowed = ns.get("TEJ_ALLOWED_EMAILS") or set()
     if not email or email not in allowed:
-        raise TejError("此 Google 帳號沒有 TEJ 資料存取權限。", 403)
+        raise TejError("此 Google 帳號尚未獲得 TEJ 使用授權，請聯絡網站管理員。", 403)
 
 
 def _rate_limit(handler):
