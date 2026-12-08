@@ -1,6 +1,8 @@
-TWSE Pro × TEJ Full Project
-Version: 2.5 + TEJ Integration 1.0
-Build date: 2026-12-08
-Base: TWSE Pro v2.5 full source package (with existing TWSE/TPEx, FinMind, Google sign-in and Gemini features)
-TEJ database: TRAIL
-Core TEJ tables: TAPRCD, TAQFII, TATINST1, TAGIN, TASALE, TAIACC, TAIM1A
+TWSE Pro × TEJ — v2.6 Access & Navigation Fix
+Build: 2026-12-08
+Base: TWSE Pro v2.5 + TEJ integration
+Changes:
+- TEJ access uses independent TEJ_ALLOWED_EMAILS allowlist, separate from AI_ALLOWED_EMAILS.
+- Any valid Google login can enter the TEJ page; backend verifies the TEJ allowlist before serving data.
+- Fix TEJ navigation active-state leak: leaving page 5 clears its active highlight.
+- Existing TWSE/TPEx, FinMind, Gemini, and TEJ features retained.
