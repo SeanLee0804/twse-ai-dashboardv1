@@ -1,15 +1,15 @@
-TWSE Pro × TEJ v2.6 test report
-Date: 2026-12-08
+TWSE Pro × TEJ v2.9 Test Report
 
-PASS: Python compilation (server.py, tej_integration.py, tests)
-PASS: TEJ integration unit tests
-PASS: Node syntax (all_stocks.js)
-PASS: Node syntax (tej-addon.js)
-PASS: render.yaml parses; TEJ_ALLOWED_EMAILS present; TEJ_API_KEY remains sync:false
-PASS: frontend no longer gates TEJ navigation on admin status
-PASS: frontend clears TEJ tab active state when switching to pages 1-4
+- Python compileall: PASS (server.py, tej_integration.py, test_tej_integration.py)
+- Existing TEJ integration unit tests: PASS (7/7)
+- JavaScript syntax: PASS (all_stocks.js, tej-addon.js)
+- ZIP integrity: PASS
 
-Deployment note:
-Set Render environment variable TEJ_ALLOWED_EMAILS to a comma-separated list of approved Google email addresses.
-This allowlist controls TEJ data access only; AI_ALLOWED_EMAILS remains separate.
-The actual TEJ account/table entitlement still depends on the TEJ_API_KEY subscription.
+v2.9 changes:
+- Re-render quick-stock pills immediately after stock selection so the active color follows the selected code.
+- Implement loadIntoCalculator() which previously was referenced by the detail CTA but not defined; it selects the stock, opens strategy page, and scrolls to the calculator.
+- Implement setCalcBudget() for the calculator's preset amount buttons.
+
+Data limitations:
+- Foreign/institutional values remain unavailable unless the TEJ API key is authorized for the relevant table and TEJ returns usable records. The app does not fabricate missing values.
+- This build has not been tested against the user's live TEJ credentials.
