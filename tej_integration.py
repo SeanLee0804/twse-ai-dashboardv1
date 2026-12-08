@@ -14,7 +14,6 @@ import os
 import re
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, datetime, timedelta, timezone
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, quote, urlencode
@@ -69,6 +68,9 @@ FINANCIAL_ACCOUNT_TERMS = (
 _CACHE = {}
 _CACHE_LOCK = threading.Lock()
 _RATE_LOCK = threading.Lock()
+# TEJ REST may reject overlapping requests with HTTP 400 (禁止並行處理).
+# Serialize every upstream request across all routes in this process.
+_API_REQUEST_LOCK = threading.RLock()
 _RATE_BUCKETS = {}
 _MAX_BYTES = 30_000_000
 _TAIPEI = timezone(timedelta(hours=8))
@@ -162,9 +164,10 @@ def _api_json(path, params=None, timeout=24, include_key=True):
         "Accept-Encoding": "gzip",
     })
     try:
-        with urlopen(request, timeout=timeout) as response:
-            raw = response.read(_MAX_BYTES + 1)
-            headers = response.headers
+        with _API_REQUEST_LOCK:
+            with urlopen(request, timeout=timeout) as response:
+                raw = response.read(_MAX_BYTES + 1)
+                headers = response.headers
         if len(raw) > _MAX_BYTES:
             raise TejError("TEJ 回傳資料超過安全大小限制，請縮小日期範圍或每頁筆數。", 502)
         payload = json.loads(_response_text(raw, headers))
@@ -593,17 +596,17 @@ def _stock_snapshot(code, years):
             start, limit = plan[key]
             return _fetch_dataset(key, code, start, end_date, limit)
 
-        with ThreadPoolExecutor(max_workers=4) as pool:
-            futures = {pool.submit(load_one, key): key for key in plan}
-            for future in as_completed(futures):
-                key = futures[future]
-                try:
-                    datasets[key] = future.result()
-                except Exception as exc:
-                    datasets[key] = {
-                        "key": key, "table": TEJ_TABLES[key], "label": TABLE_LABELS[key],
-                        "status": "error", "columns": [], "rows": [], "error": str(exc)[:180],
-                    }
+        # Do not fan out requests: TEJ can return HTTP 400「禁止並行處理」
+        # when several table requests overlap. _api_json also serializes requests
+        # from other routes (status/search/metadata) in this server process.
+        for key in plan:
+            try:
+                datasets[key] = load_one(key)
+            except Exception as exc:
+                datasets[key] = {
+                    "key": key, "table": TEJ_TABLES[key], "label": TABLE_LABELS[key],
+                    "status": "error", "columns": [], "rows": [], "error": str(exc)[:220],
+                }
 
         # Resolve only the account codes actually present in this company's financial rows.
         # This avoids downloading the entire global account dictionary on every stock query.
