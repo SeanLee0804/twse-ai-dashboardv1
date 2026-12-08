@@ -1,0 +1,16 @@
+TWSE Pro × TEJ 完整整合版 - 測試紀錄
+Build: 2026-12-08
+
+PASS
+- Python compileall: server.py / tej_integration.py / test_tej_integration.py
+- TEJ unit tests: 7 / 7 passed
+- JavaScript syntax: all_stocks.js / tej-addon.js passed node --check
+- render.yaml: YAML parse passed; TEJ_API_KEY is present as sync:false
+- Local server smoke test: /api/health returned 200
+- TEJ route access control: /api/tej/status returned 401 without a Google Bearer token (expected)
+- TEJ UI PAGE_HTML: 76 IDs, no duplicate IDs, no unmatched HTML tags
+- TEJ API secret: no key value is included in frontend files or this package
+
+NOT YET VERIFIED
+- Live TEJ API calls require the user's own TEJ_API_KEY and account permissions. No API key is embedded in this package, so the live TEJ account connection, table authorization and real returned rows must be verified after setting TEJ_API_KEY in Render.
+- Full browser end-to-end testing against the user's live GitHub Pages and Render deployment has not been performed from this build environment.
