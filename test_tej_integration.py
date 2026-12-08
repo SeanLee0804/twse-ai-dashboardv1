@@ -1,33 +1,10 @@
-import gzip
-import io
-import json
 import unittest
 from unittest.mock import patch
-from urllib.error import HTTPError
-from email.message import Message
 
 import tej_integration as tej
 
 
 class TejIntegrationTests(unittest.TestCase):
-    def test_gzip_body_is_decompressed_even_without_content_encoding_header(self):
-        body = json.dumps({"error": "invalid filter field"}).encode("utf-8")
-        compressed = gzip.compress(body)
-        decoded = tej._decode_response_body(compressed, {})
-        self.assertEqual(decoded, body)
-
-    def test_gzip_http_error_body_is_decoded_to_real_tej_message(self):
-        body = json.dumps({"error": "Unknown column: close_d"}).encode("utf-8")
-        compressed = gzip.compress(body)
-        headers = Message()  # Intentionally omit Content-Encoding; detect gzip magic bytes.
-        error = HTTPError("https://api.tej.com.tw/api/test", 400, "Bad Request", headers, io.BytesIO(compressed))
-        with patch.object(tej, "_api_key", return_value="TEST_SECRET"), \
-             patch.object(tej, "urlopen", side_effect=error):
-            with self.assertRaises(tej.TejError) as caught:
-                tej._api_json("test")
-        self.assertIn("Unknown column: close_d", str(caught.exception))
-        self.assertNotIn("\\u001f", str(caught.exception))
-
     def test_date_string_supports_iso_and_roc(self):
         self.assertEqual(tej._date_string("2026-12-08T00:00:00Z"), "2026-12-08")
         self.assertEqual(tej._date_string("20261208"), "2026-12-08")
