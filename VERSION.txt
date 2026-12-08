@@ -1,0 +1,6 @@
+TWSE Pro × TEJ Full Project
+Version: 2.5 + TEJ Integration 1.0
+Build date: 2026-12-08
+Base: TWSE Pro v2.5 full source package (with existing TWSE/TPEx, FinMind, Google sign-in and Gemini features)
+TEJ database: TRAIL
+Core TEJ tables: TAPRCD, TAQFII, TATINST1, TAGIN, TASALE, TAIACC, TAIM1A
