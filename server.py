@@ -20,6 +20,7 @@ FINMIND_TOKEN = os.environ.get('FINMIND_TOKEN', '').strip()
 GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '').strip()
 GOOGLE_CLIENT_ID = os.environ.get('GOOGLE_CLIENT_ID', '').strip()
 AI_ALLOWED_EMAILS = {v.strip().lower() for v in os.environ.get('AI_ALLOWED_EMAILS', '').split(',') if v.strip()}
+TEJ_ALLOWED_EMAILS = {v.strip().lower() for v in os.environ.get('TEJ_ALLOWED_EMAILS', '').split(',') if v.strip()}
 AI_LOCK = threading.Lock()
 AI_LAST_CALL = {}
 CACHE = {}
@@ -740,6 +741,6 @@ _twse_tej_integration.install(globals())
 
 if __name__ == '__main__':
     print(f'\nTWSE Pro 資料服務：http://{HOST}:{PORT}/')
-    print('資料來源：TWSE / TPEx / FinMind；TEJ 專業研究需設定 TEJ_API_KEY 並使用管理員登入。')
+    print('資料來源：TWSE / TPEx / FinMind；TEJ 專業研究需設定 TEJ_API_KEY，並由 TEJ_ALLOWED_EMAILS 控制 Google 帳號授權。')
     print('停止：Ctrl + C\n')
     ThreadingHTTPServer((HOST,PORT),Handler).serve_forever()
