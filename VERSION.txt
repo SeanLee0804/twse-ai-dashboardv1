@@ -1,8 +1,4 @@
-TWSE Pro × TEJ — v2.6 Access & Navigation Fix
-Build: 2026-12-08
-Base: TWSE Pro v2.5 + TEJ integration
-Changes:
-- TEJ access uses independent TEJ_ALLOWED_EMAILS allowlist, separate from AI_ALLOWED_EMAILS.
-- Any valid Google login can enter the TEJ page; backend verifies the TEJ allowlist before serving data.
-- Fix TEJ navigation active-state leak: leaving page 5 clears its active highlight.
-- Existing TWSE/TPEx, FinMind, Gemini, and TEJ features retained.
+TWSE Pro × TEJ v2.9
+- Fix quick stock pill active state after stock selection
+- Fix detail-card CTA to navigate to three-stage calculator and preselect stock
+- Add functional budget preset buttons
