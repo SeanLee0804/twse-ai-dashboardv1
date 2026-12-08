@@ -89,7 +89,7 @@ function ingest(row){
  const latest=latestIntradayQuotes.get(item.code);
  if(latest?.price>0 && latest?.date && (!item.date || latest.date>=item.date)){
    Object.assign(item,{price:latest.price,prevClose:latest.prevClose,change:latest.change,
-     open:latest.open??null,high:latest.high??null,low:latest.low??null,volume:null,
+     open:latest.open??item.open??null,high:latest.high??item.high??null,low:latest.low??item.low??null,volume:(Number(item.volume)>0?item.volume:null),volumeDate:item.volumeDate||item.date||null,
      date:latest.date,source:latest.source,quality:latest.quality,asOf:latest.asOf});
  }
  model.map.set(item.code,item);
@@ -205,7 +205,7 @@ async function refreshIntradayQuotes(){
       v.price=Number(q.price);v.prevClose=q.prevClose;
       v.change=q.change;v.source=q.source;v.asOf=q.asOf;
       v.date=q.date;v.quality=q.quality;
-      v.open=q.open??null;v.high=q.high??null;v.low=q.low??null;v.volume=null;
+      v.open=q.open??v.open??null;v.high=q.high??v.high??null;v.low=q.low??v.low??null;v.volume=Number(v.volume)>0?v.volume:null;v.volumeDate=v.volumeDate||v.date||null;
       latestIntradayQuotes.set(q.code,{...q});
       const stock=STOCK_DB[q.code];
       if(stock){stock.price=v.price; stock.prevClose=q.prevClose||0; stock.dataSource=q.source;}
@@ -362,9 +362,10 @@ function updateSelectedDetails(code){
  $('detail-desc').textContent=item?`${asOfText(item)}；${isIntraday(item)?'非授權逐筆串流，可能延遲':'非盤中即時報價'}`:'尚未同步官方資料；未顯示示範股價';
  $('detail-api-badge').textContent=item?.source||'尚無官方行情';
  $('detail-limit-badge')?.classList.add('hidden');
+ const volLabel=$('detail-vol')?.parentElement?.querySelector('span');if(volLabel)volLabel.textContent=item?.volume>0?`成交量（張）${isIntraday(item)?' · 最近盤後':' '}`:'成交量（張）';
  const data={'detail-prev':item?.price != null&&item?.change!=null?item.price-item.change:null,
  'detail-open':item?.open,'detail-hl':item?.high!=null&&item?.low!=null?`${number(item.high)} / ${number(item.low)}`:null,
- 'detail-vol':!isIntraday(item)&&item?.volume!=null?item.volume/1000:null};
+ 'detail-vol':item?.volume!=null&&Number(item.volume)>0?item.volume/1000:null};
  for(const [id,v]of Object.entries(data))$(id).textContent=typeof v==='string'?v:number(v,id==='detail-vol'?0:2);
  for(const id of ['header-foreign-pct','detail-foreign-pct','detail-foreign-net','detail-trust-net','detail-whale-pct','detail-pe','detail-support','chip-foreign-pct-big','chip-foreign-shares','chip-foreign-20d-diff']){
    const el=$(id);if(el)el.textContent='—';
@@ -391,7 +392,7 @@ const originalSwitchPage=window.switchPage;
 window.switchPage=function(name){
  originalSwitchPage(name);
  if(name==='terminal'){
-   requestAnimationFrame(()=>{setTimeout(()=>{resizeChart();},55);});
+   requestAnimationFrame(()=>{setTimeout(()=>{resizeChart();loadCandles();},80);});
  }
 };
 window.switchTimeframe=function(tf){
@@ -418,7 +419,7 @@ async function loadCandles(){
  if(currentPage!=='terminal')return;
  const key=code+':'+range;
  if(model.candleCache.has(key)){
-    const value=model.candleCache.get(key);model.lastCandles=value.candles;model.status=value.source||'';
+    const value=model.candleCache.get(key); if(seq!==model.activeSeq || code!==currentStockCode)return;model.lastCandles=value.candles;model.status=value.source||'';
     drawChart();setChartStatus(`${code} · ${value.source||'無資料'} · 更新至 ${value.asOf||'—'} · 非即時`);return;
  }
  model.lastCandles=[];drawChart();setChartStatus(`正在取得 ${code} 的 ${range} 歷史日 K 線…`);
