@@ -383,11 +383,44 @@ window.selectStock=function(code, goPage=false){
  if(!model.map.has(clean) && !STOCK_DB[clean]){showToast('查無股票代號：'+clean);return;}
  currentStockCode=clean;
  updateSelectedDetails(clean);
+ // Keep every quick-stock button in sync immediately with the selected ticker.
+ // The market map is already in memory; this only re-renders the selected state.
+ if(typeof window.renderTickerTapeAndPills==='function') window.renderTickerTapeAndPills();
+ const calcSelect=$('calc-stock-select');
+ if(calcSelect && Array.from(calcSelect.options).some(option=>option.value===clean)) calcSelect.value=clean;
+ if(typeof window.updateCalculator==='function') window.updateCalculator();
  if(model.backendOk)void refreshIntradayQuotes();
  if(goPage) switchPage('terminal');
  else if(currentPage==='terminal') loadCandles();
 };
 window.openStockInTerminal=function(code){selectStock(code,true);};
+
+// The detail-card CTA previously called an undefined loadIntoCalculator(),
+// so the click appeared to do nothing. Route to page 4 and carry the selected code.
+window.setCalcBudget=function(amount){
+ const input=$('calc-budget-input'); if(!input)return;
+ input.value=String(Math.max(0,Number(amount)||0));
+ window.updateCalculator?.();
+};
+
+window.loadIntoCalculator=function(code){
+ const clean=String(code||currentStockCode||'').trim();
+ if(!clean || (!model.map.has(clean) && !STOCK_DB[clean])){showToast('請先選擇有效的股票');return;}
+ currentStockCode=clean;
+ const select=$('calc-stock-select');
+ if(select){
+   if(!Array.from(select.options).some(option=>option.value===clean)){
+     const stock=STOCK_DB[clean]||{};
+     const option=document.createElement('option'); option.value=clean;
+     option.textContent=`${clean} ${model.map.get(clean)?.name||stock.name||''}`.trim();
+     select.appendChild(option);
+   }
+   select.value=clean;
+ }
+ if(typeof window.switchPage==='function') window.switchPage('strategy');
+ if(typeof window.updateCalculator==='function') window.updateCalculator();
+ requestAnimationFrame(()=>document.getElementById('section-calculator')?.scrollIntoView({behavior:'smooth',block:'start'}));
+};
 const originalSwitchPage=window.switchPage;
 window.switchPage=function(name){
  originalSwitchPage(name);
