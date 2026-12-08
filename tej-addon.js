@@ -16,7 +16,9 @@
     chart: null,
     candleSeries: null,
     lockedTime: null,
-    backtestChart: null
+    backtestChart: null,
+    expandedDatasets: new Set(),
+    snapshotRequestSeq: 0
   };
 
   const $ = id => document.getElementById(id);
@@ -850,7 +852,10 @@
         });
         thead.append(head);
         const tbody = document.createElement("tbody");
-        rows.slice(0, key === "financial_values" ? 12 : 6).forEach(row => {
+        const defaultLimit = key === "financial_values" ? 60 : 30;
+        const showAll = state.expandedDatasets.has(key);
+        const visibleRows = showAll ? rows : rows.slice(0, defaultLimit);
+        visibleRows.forEach(row => {
           const tr = document.createElement("tr");
           columns.slice(0, 8).forEach(column => {
             const td = document.createElement("td");
@@ -864,11 +869,22 @@
         table.append(thead, tbody);
         wrap.append(table);
         card.append(wrap);
-        if (rows.length > (key === "financial_values" ? 12 : 6)) {
+        if (rows.length > defaultLimit) {
+          const controls = document.createElement("div");
+          controls.className = "flex flex-wrap items-center justify-between gap-2 mt-2";
           const note = document.createElement("p");
-          note.className = "text-[10px] text-slate-500 mt-2";
-          note.textContent = `畫面顯示最新 ${key === "financial_values" ? 12 : 6} 筆；此表回傳 ${rows.length} 筆。`;
-          card.append(note);
+          note.className = "text-[10px] text-slate-500";
+          note.textContent = showAll ? `目前顯示 ${visibleRows.length} / ${rows.length} 筆。` : `目前顯示最新 ${visibleRows.length} 筆；此表已取得 ${rows.length} 筆。`;
+          const more = document.createElement("button");
+          more.type = "button";
+          more.className = "px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-cyan-200 text-[11px]";
+          more.textContent = showAll ? "收合資料" : `顯示全部 ${rows.length} 筆`;
+          more.addEventListener("click", () => {
+            if (showAll) state.expandedDatasets.delete(key); else state.expandedDatasets.add(key);
+            renderStockSnapshot(state.snapshot);
+          });
+          controls.append(note, more);
+          card.append(controls);
         }
       }
       box.append(card);
@@ -883,12 +899,15 @@
       message("tej-stock-status", "請輸入 4～6 碼股票代號。", true);
       return;
     }
+    const requestSeq = ++state.snapshotRequestSeq;
     message("tej-stock-status", `正在讀取 ${code} 的 TEJ 七張核心資料表…`);
     const button = $("tej-load-stock");
     if (button) { button.disabled = true; button.textContent = "資料同步中…"; }
     try {
       const data = await apiGet(`/api/tej/stock?code=${encodeURIComponent(code)}&years=${encodeURIComponent(years)}`);
+      if (requestSeq !== state.snapshotRequestSeq || code !== String($("tej-stock-code")?.value || "").trim()) return;
       state.snapshot = data;
+      state.expandedDatasets.clear();
       state.snapshotCode = code;
       renderStockSnapshot(data);
       const datasets = data.datasets || {};
@@ -896,11 +915,12 @@
       const missing = Object.values(datasets).length - ok;
       message("tej-stock-status", `完成 ${code} TEJ 同步：${ok}/7 張資料表可讀取；${missing} 張未授權或讀取失敗。最新資料日：${data.asOf || "—"}。已取得資料會提供給 Gemini 個股分析。`);
     } catch (error) {
+      if (requestSeq !== state.snapshotRequestSeq) return;
       state.snapshot = null;
       $("tej-stock-snapshot").textContent = "";
       message("tej-stock-status", "TEJ 個股資料載入失敗：" + error.message, true);
     } finally {
-      if (button) { button.disabled = false; button.textContent = "載入財報／籌碼"; }
+      if (requestSeq === state.snapshotRequestSeq && button) { button.disabled = false; button.textContent = "載入財報／籌碼"; }
     }
   }
 
