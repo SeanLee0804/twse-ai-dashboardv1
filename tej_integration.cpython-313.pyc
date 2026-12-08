@@ -1,0 +1,485 @@
+?
+     tk?  ?                  ?  ? S r SSKJr  SSKrSSKrSSKrSSKrSSK r SSKJ	r	J
+r
+  SSK
+JrJ
+r
+J
+r
+Jr  SSKJrJr  SS KJrJrJr  SSKJrJr  S	S
+S
+SS
+SSS. rSSSSSSSS. rSSSSSSSS. rSSS S!.rS"r0 r\R>                  " 5       r \R>                  " 5       r!0 r"S#r#\" \
+" S$S%95      r$ " S& S'\%5      r&S( r'S) r(SAS* jr)S+ r*S, r+S- r,S. r-S/ r.S0 r/S1 r0SBS2 jr1S3 r2SCS4 jr3S5 r4S6 r5S7 r6SDS8 jr7S9 r8S: r9S; r:S< r;S= r<S> r=S? r>S@ r?g)Ea  TEJ REST integration for TWSE Pro.
+
+TEJ credentials are read only from the server environment.  The module adds
+admin-authenticated GET routes to the existing TWSE Pro Handler and leaves the
+existing TWSE/TPEx/FinMind and Gemini handlers intact.
+Python 3.9+; standard library only.
+?    )?annotationsN)?ThreadPoolExecutor?as_completed)?date?datetime?timedelta?timezone)?HTTPError?URLError)?parse_qs?quote?urlencode)?Request?urlopenzTRAIL/TAPRCDzTRAIL/TAQFIIzTRAIL/TATINST1z
+TRAIL/TAGINzTRAIL/TASALEzTRAIL/TAIACCzTRAIL/TAIM1A) ?prices?foreign?institutional?margin?revenue?account_dictionary?financial_valuesu   甇瑕?∪?摯?潭?璅   憭??鞈?u   銝之瘜犖鞎瑁都鞈?u   ????鞈?u   ???嗉??   ??蝘摮u   鞎∪??蝘?詨?
+?open_d?high_d?low_d?close_d?volume?amount?roi?per_tej?pbr_tej?div_yid) ?ttl_stk?inv_pct?rem_stk?rem_pct?qfi_sno?lmt?mv3? )?d0001?d0002?d0003?d0004?d0005?d0006?d0007?t8107?t8111?r18?t8133?t8134?r25?r26?r26a)?id?code?acseq?cname?ename?unit?cgrp?egrp)?acc_code?acc_value)?   憭?u   ?u   ??u	   ?舀?鞈   ?⊥u   瘥?u   瘥??qfi_)rC   u   ?縑u	   ?芰??   瘜犖u	   鞎瑁都頞   鞎琿猙   鞈?u   鞎瑁?u   鞈??rD   ?fund_?dlr_)u   ??u   ?u   ?u   擗?u   憓?u	   雿輻?   撘菜?gin?buy_l?sell_l?buy_s?sell_s?chg_la?chg_sa?short_la)r   r   r   )
+u   ?平?嗅u   ?平瘥u   ?平?拍?u   蝔?瘛典u   ?祆?瘛典u   甇詨惇瘥?聘   瘥??u   鞈蝮質?u   鞎蝮質?u   甈?蝮質?u   ?平瘣餃?u   ?暸????嗥?   摮疏i蟹?   )?hoursc                  ?   ^ ? \ rS rSrSSU 4S jjjrSrU =r$ )?TejError壉   c                ?   >? [         TU ]  U5        X l        g ?N)?super?__init__?status)?self?messagerX   ?__class__s      ?tej_integration.pyrW   ?TejError.__init__L   s   ? ?
+????!???    )rX   )瀄  )rZ   ?strrX   ?int) ?__name__?__module__?__qualname__?__firstlineno__rW   ?__static_attributes__?__classcell__)r[   s   @r\   rR   rR   K   s
+   ? ?? r^   rR   c                鏹  ? [         R                   " 5       n[           [        R                   U 5      nU(       a  X4S   -
+  U:  a  US   sS S S 5        $ S S S 5        U" 5       n[           [         R                   " 5       U4[        U '   S S S 5        U$ ! , (       d  f       ND= f! , (       d  f       U$ = f)Nr   ?   )?time?_CACHE_LOCK?_CACHE?get)?key?ttl?loader?now?item?values         r\   ?_cachedrt   Q   s|    ????C????????'???? 
+??? 
+E???*??? 
+?L? 
+?
+ 
+??L   ?B?B!?
+B ?
+B0 c                 ?   ? [         R                  R                  SS5      R                   5       n U (       d  [	        SS5      eU $ )N?TEJ_API_KEY? uU   Render 撠閮剖? TEJ_API_KEY????Render ??Environment ?啣? TEJ_API_KEY??  )?os?environrm   ?striprR   )rs   s    r\   ?_api_keyr|   ]   s6    ????-?3?3?5E???n茀s?t?t?Lr^   c                 鯗  ? [        5       n[        U=(       d    0 5      nU(       a  XES'   [        R                  R	                  SS5      R
+                  5       R
+                  S5      S-   nU[        U 5      R                  S5      -   S-   [        USS 9-   n [        U SS	S
+.S
+9n [        X9 n	U	R                  [        S
+-   5      n
+S S S 5        [        W
+5      [        :?  a  [        SS5      e[         R"                  " U
+R%                  S5      5      n
+['        U
+[        5      (       a?  U
+R	                  S5      (       as  U
+R	                  S5      n['        U[        5      (       a2  UR	                  S5      =(       d    UR	                  S5      =(       d    Sn[        S[        U5      S S -   S5      eU
+$ ! , (       d  f       N? f! [(          a?  n
+ U
+R                  S5      R%                  SS5      nO! [*          a    Sn Of = fUR-                  US5      S S nU
+R.                  S;   a  [        SS5      eU
+R.                  S:X  a  [        S S5      eU
+R.                  S!:X  a  [        S"S!5      e[        S#U
+R.                  < S$U< 3S5      eS n
+A
+f[          a    e [0        [2        [4        4  a   n
+[        S%[        U
+5      S S& -   S'5      eS n
+A
+f[6        [8        4  a
+    [        S(S5      ef = f))N?api_key?TEJ_API_BASEzhttps://api.tej.com.tw/api/?/??T)?doseqzTWSE-Pro-TEJ/2.0zapplication/json)z
+User-Agent?Accept)?headers)?timeoutri   uR   TEJ ?鞈?頞?摰憭批??嚗?蝮桀??交?蝭??????詻_   z	utf-8-sig?errorrZ   ?detailu   TEJ API ??航炊u
+   TEJ API嚗?   i   zutf-8?replaceu   銝虜????隢?z***)?  ?  uH   TEJ API Key ?⊥??????獢??府鞈?銵冽???   ?  uH   TEJ ?曆??唳?摰??”??API 頝臬?嚗?蝣箄?鞈?銵其誨蝣潦?  u>   TEJ API ?澆甈⊥?????賊?摨血?賢歇???
+TEJ API HTTP u   嚗    TEJ API ???憭望??暹?嚗?   rx   u(   TEJ API ??批捆銝?? JSON??r|   ?dictry   rz   rm   r{   ?rstripr`   ?lstripr   r   r   ?read?_MAX_BYTES?lenrR   ?json?loads?decode?isinstancer
+   ?Exceptionr?   r:   r
+   ?TimeoutError?OSError?ValueError?UnicodeError)?path?paramsr?   ?include_keyrn   ?query?base?url?request?response?raw?payloadr?   ?excs                 r\   ?_api_jsonr?   d   s?   ??C?????E????
+??????G?H?N?N?P?W?W胠[?\胙b?bD????!?!??&?&??,流?駱?K?KC??D羾b?c?dG?H??.?????汨??/? /??? ??o苕t?u?u?????4?5???$?$???訖?=?=???)????'?'????.?`???稚?F?`紃`????狄?辱酒?;?;祿?A?A??? /?. ? I?	0??*?*?衰?>鸂? 	0?/?	0????+求沒?1?????!??e胍j?k?k??????e胍j?k?k??????[胅`?a?a??????B錕?H?H
+? ?
+?二?,? Q??9劍?膀鞘駢硼?J?P?P??%? H??A??G?G?H\   ?	G ?F1?C+G ?
+F? ? G ?
+K%?!G/?J?G>?J?G>?B
+J?"K%?K? K%c                 蹸   ^ ? [        5       m [        S[        T 5      4SU 4S j5      $ )Nztej-key-info?   c                 ?   >? [        S[        T SS9-   SS9$ )Nz
+apiKeyInfo/rw   ??safeF)r?   )r?   r
+   ?rn   s   r\   ?<lambda>?_key_info.<locals>.<lambda>?   s   ? ??????=?=??Qr^   )r|   rt   ?hashr?   s   @r\   ?_key_infor?   ?   s(   ? ??C?????#?Q?? r^   c            
+     ?   ? [        5       n [        U [        5      (       a  U R                   S5      O0 n[        U[        5      (       a  UO0 nUR                   S5      =(       d    U R                   S5      =(       d    0 n/ n[        U[        5      (       a  UR	                  5       nO,[        U[
+        5      (       a  U Vs/ s H   nSU4PM	  
+   nnO/ nU H?  u  pg[        U [        5      (       a  U O0 n [
+        U R                   S5      =(       d    U R                   S5      =(       d    U5      R                  5       R                  5       n[        R                  " SU5      (       d  M?  UR                  UU R                   S 5      U R                   S5      U R                   S	5      U R                   S
+5      S
+.5        M?  
+   U Vs0 s H  oUS   U_M
+  
+   n	n[        U	5       Vs/ s H   oiU   PM	  
+   sn$ s  snf s  snf s  snf )N?user?tablesrw   ?tableIdr9   ?[A-Z0-9_-]+/[A-Z0-9_-]+?startUsageDate?endUsageDate?dataStartYear?dataEndYear)r?   r?   r?   r?   r?   )
+r?   r?   r?   rm   ?items?listr`   r{   ?upper?re?fullmatch?append?sorted)
+?infor?   r?   r?   ?iterablerr   rn   rs   ?table_id?uniques
+             r\   ?_catalogr?   ?   s?   ??D?)???5?5?????D?乃?)?)?禿D??????8?????2?8軔C?E??????????????.?/??????/???????#??0?0?軔????+?E罕砰宜???E??F?L?L?N?T?T?V??
+???2蚜?=?=??#?'???<?=?%????9?&????;?$??7?? 
+? ? 16?6????#?F?6?)???2????2?2╟! 0╟ 7恒
+2s   ?G1?G6?G;c            
+     ?  ? [        5       n [        U [        5      (       a  U R                   S5      O0 n[        U[        5      (       a  UO0 n[	        5       nS[
+        U5      [
+        U5      UU R                   S5      =(       d    UR                   S5      U R                   S5      =(       d    UR                   S5      S .U R                   S5      U R                   S	5      U R                   S
+5      U R                   S
+5      U R                   S5      U R                   S
+5      S.[        R                  " [        5      R                  SS9S. $ )Nr?   T?startDate?subscritionStartDate?endDate?subscritionEndDate)r?   r?   ?reqDayLimit?todayReqCount?rowsDayLimit?todayRows?rowsMonthLimit?monthRows)?dailyCallLimit?dailyCallsUsed?dailyRowLimit?dailyRowsUsed?monthlyRowLimit?monthlyRowsUsed?seconds??timespec) ?configured?valid?tableCountr?   ?account?usage?checkedAt)
+r?   r?   r?   rm   r?   ?boolr?   r    rq   ?_TAIPEI?isoformat)r?   r?   r?   s      r\   ?_statusr?   ?   s   ??D?)???5?5?????D?乃?)?)?禿D?F???????????.?R????Q?R???*?L牡疲姑?K?L?
+? #?5?"??7?!?5?!?2?#?8?9?#??4? 
+? ??*?4?4綑?4?H?? r^   c                ?  ? [        U =(       d    S5      R                  5       R                  5       n [        R                  " SU 5      (       d  [
+        SS5      e[
+        5        Vs1 s H   oS   iM	  
+   nnX;  a  [
+        SU -   S 5      eU $ s  snf )Nrw   r?   u;   鞈?銵冽撘隤歹?? TRAIL/TAPRCD ?車?澆???  r?   u.   ?桀??? TEJ API Key ?芣?甈??”嚗?   ) r`   r{   r?   r?   r?   rR   r?   )?tablerr   ?alloweds      r\   ?_authorize_tabler?   ?   s    ??????"?"?$?*?*?,E?
+???2蚩?:?:??T胘Y?Z?Z?3??6????G?6????G??O耇T?U?U?L╟  7s   ?B
+c                豃   ^ ? [        T 5      m U 4S jn[        ST 4SU5      $ )Nc                  鶂   >? TR                  SS5      u  p[        SU < SU< S35      n[        U[        5      (       a  UR	                  SU5      OS n[        U[        5      (       d  [
+        SS 5      eU$ )Nr   ri   ?datatables/z	/metadata?datatableu%   TEJ metadata ??澆?銝迤蝣箝_   )?splitr?   r?   r?   rm   rR   )?db_code?table_coder?   ?resultr?   s       r\   rp   ?_metadata.<locals>.loader?   sd   ? ?#?秀?1????餽?O?P??@???O?O?????2耷Y?????'?'??B錕?H?H??r^   ztej-metadata?Q )r?   rt   )r?   rp   s   ` r\   ?_metadatar?   ?   s(   ? ??#E?? ?*汞??:?:r^   c                 騔   ? U R                  S5      =(       d    /  Vs/ s H4  n[        U[        5      (       d  M  UR                  S5      (       d  M2  UPM6  
+   sn$ s  snf )N?columns?name)rm   r?   r?   )?metadatarr   s     r\   ?_column_metar?   ?   sH    ?&??5?;??;?l?;??偓U耞V胂_莨c娙c胏j莨k?;?l?l麤
+ls   ?A?A?Ac                ?   ? [        S U R                  S5      =(       d    /  5       5      nUR                  S [         U 5       5       5        U$ )Nc              3  贆   #   ? U  H  o(       d  M
+  [        U5      v ?  M  
+   g 7frU   ?r`   )?.0?xs     r\   ?<genexpr>?_allowed_fields.<locals>.<genexpr>?   s   ?  ?F??韹??????鑸   ?"?"?filtersc              3  ?   #   ? U  H  n[        US    5      v ?  M  
+   g7f)r?   Nr?   )r   rr   s     r\   r  r  ?   s   ?  ?G?F????#?#?F鑸   ?)?setrm   ?updater?   )r?   r?   s     r\   ?_allowed_fieldsr   ?   s?    ??F???肘?9??祺???F?FF?
+?G?稚?F?G?G?Mr^   c                 鬋  ^^
+? [        U5      nU Vs1 s H  n[        US   5      iM  
+   nnU S:X  a  [        [        U    5      nOJS V s/ s H  owU;   d  M
+  U PM  
+   nn U[        R	                  U S5       V s/ s H  owU;   d  M
+  U PM  
+   sn -
+  n/ nU H"  n Xu;   d  M
+  Xx;  d  M  UR
+                  U 5        M$  
+   [        R	                  U S5      n	U	(       a?  U H~  m[        TR	                  S5      =(       d    S5      n SR                  U4S  jS 5       5      m
+U (       d  MJ  Xx;  d  MQ  [        U
+4S	 jU	 5       5      (       d  Mm  UR
+                  U 5        M  
+   [        U5      S
+::  ad  U H^  m[        TR	                  S5      =(       d    S5      n U (       a  Xx;  a  UR
+                  U 5        [        U5      [        S
+U5      :?  d  M^    O
+   US U $ s  snf s  sn f s  sn f )Nr?   r   ??coid?mdater)   rw   ? c              3  鎩   >#   ? U  H(  n[        TR                  U5      =(       d    S 5      v ?  M*  
+   g7f?rw   N?r`   rm   )r   rn   rr   s     r\   r  ?_selected_columns.<locals>.<genexpr>   s(   鼞  ?a毨`???????3??4?4毨`╫   ?3?r?   r<   ?descriptionc              3  ?   >#   ? U  H	  oT;   v ?  M
+  
+   g 7frU   r)   ?r   ?word?descs     r\   r  r     s   鼞  ?W伿駱禁跚伿╫   ??   ?   )
+r?   r`   r?   ?FIXED_COLUMNSrm   r?   ?COLUMN_KEYWORDS?join?anyr?   ?min)
+?dataset_keyr?   ?max_columns?fieldsrr   ?available?preferredr?   ?selected?keywordsr  s
+       `     @r\   ?_selected_columnsr'  ?   s?  ? ???#F?5?6治???"宗I?6??*?*???3?4??7?M?7??L?7??M?弓?8?8?駭?I?_?I耷^埒^?I?_?_??H??????5??!? ? ?"?"???3H?????'?-??.????a唊`?a?a???,??W仡?W?W?W?????%? ? 
+???????'?-??.???,?????%?????4?4?? ? ?!?!╟= 7╟ N恒_s   ?G?	G?G?	G?Gc           
+     鶊  ? [        U [        5      (       a  U R                  SU 5      O0 n[        U[        5      (       d  [         SS5      eUR                  S5      =(       d
+    U=(       d    / nU Vs/ s H=  n[        U[        5      (       a  [	        UR                  S5      5      O
+[	        U5      PM?  
+   nn/ nUR                  S5      =(       d    /  H?  n [        U [        5      (       a  UR
+                  [        U 5      5        M4  [        U [        [        45      (       d  MQ  UR
+                  [        [        [        U5      [        U 5      5      5       Vs0 s H
+  o   Xx   _M  
+   sn5        M?  
+   [        U [        5      (       a  U R                  S 5      O0 n	[        U	[        5      (       a  U	O0 n	U	R                  S5      =(       d    UR                  S5      n
+X6U
+4$ s  snf s  snf )	Nr?   u"   TEJ 鞈???澆?銝迤蝣箝_   r?   r?   ?data?meta?next_cursor_id)
+r?   r?   rm   rR   r`   r?   r?   ?tuple?ranger  r?   )
+r?   ?fallback_columns?table_datar?   rr   ?names?rowsr?   ?ir*  ?cursors
+              r\   ?_rows_from_payloadr4    s?   ?@???O?O?????2耷WJ???'?'??;祿?A?A??'?A?;?A羨G? ?
+?? ",求??7?7???嘯?蒞?F?? 
+? 
+? D??%?+??+???? ? ????"??九?+?+???嘯?蒲???R?S?T?S災????)?S?T?U? ,? #-汾悲?;?;?????D?乃?)?)?禿D??&?'?K????J?KF??? ? ╟
+╟ Us
+   ?AG#?G(
+c           
+     ?  ^? [        U 5      n [        U 5      n[        U5      mS[         S[	        [
+        U=(       d    S5      S5      5      0n U=(       d    0 R
+                  5        H?  u  p	b  [        U	5      R                  5       S:X  a  M'  [        R                  " S[        U5      5      n
+U
+(       d  [        S [        U5      -   S5      eU
+R                  S5      n
+U
+T;  a  [        S	U -   S
+-   U
+-   S5      e[        U	5      S S
+ U [        U5      '   M?  
+   U(       a?  U Vs/ s H<  n[        U5      R                  5       (       d  M#  [        U5      R                  5       PM>  
+   n
+nU
+(       a)  [        U
+5      S:?  d  [        U4S
+ jU
+ 5       5      (       a  [        SS5      eSR                  U
+5      U S'   U(       az  [        R                  " S[        U5      5      n
+U
+(       a  U
+R                  S5      T;  a  [        SS5      eU
+R                  S5      S-   U
+R                  S5      =(       d    S-   U S'   U(       aF  [        U5      n[        U5      S:?  d  [        R                  " SU5      (       d  [        SS5      eSU0n U R!                  SS5      u  p駷#        SU< SU< S3U 5      n[%        U['        U5      5      u  nnnU UR)                  S5      =(       d    U UR)                  S5      =(       d    SUU[        U5      US U=(       d    0 S!.	$ s  snf )"Nz
+opts.per_pageri   ?  ?'  rw   z(([A-Za-z0-9_]+)(?:\.(gt|gte|lt|lte|ne))?u   蝭拚甈??澆?銝迤蝣綽?r?   u
+   鞈?銵?u    銝?湔?雿祟?賂?橛   ?   c              3  ?   >#   ? U  H	  oT;  v ?  M
+  
+   g 7frU   r)   )r   r   r#  s     r\   r  ?_fetch_table.<locals>.<genexpr>8  s   鼞  ?Z涍Y綑?G涍Y鑴  u(   ??甈?銝??冽?頞? 40 甈,zopts.columnsz ([A-Za-z0-9_]+)(?:\.(asc|desc))?u   ??甈?銝??具.r  ?ascz	opts.sort?   z[A-Za-z0-9_-]+u"   TEJ ??皜豢??澆?銝迤蝣箝opts.cursor_idr   r?   z.jsonr?   r  ?TEJ REST API)	r?   ?tableNamer  r?   r1  ?count?nextCursorId?sourcer  )r?   r?   r   ?maxr  ra   r?   r`   r{   r?   r?   rR   ?groupr?   r  r  r?   r?   r4  r?   rm   )r?   r  ?limit?cursor_idr?   ?sortr?   r?   rn   rs   ?match?fieldr   r%  r?   r?   r?   ?returned_columnsr1  ?next_cursorr#  s                       @r\   ?_fetch_tablerN  %  s?  ? ??#E???H???)I??勺?牠疹酒?;萬?C?D?EF???+?+?-??????,?,?.??4?????H???S????;嬈?蜥?F??L?L????????!????/?M?M羾U?U胇Z?[?[???+???? .? ?3?F果愀?逐會悴業?咒??F?????-??Z垼Y?Z?Z?Z??E龍?K?K?$????3???
+????@?駱??L??????甬?7??5酒?;?;?#?究?2送搔彗?軟?M??N?????????尸坑└?E勵?Q?Q?????E?E?"?.??????-?G??膈?G??PG?<稜爐耏[笎\?]?'?????)?2沃??2?8軔?#????#? ???
+? 
+╟) Gs   ?"L?Lc                 贆   ? [        5        V s0 s H  o S   U _M
+  
+   sn $ s  sn f )Nr?   )r?   )rr   s    r\   ?_table_access_maprP  X  s#    ?6柙?9沫??!姐?9?9麤
+9s   ?c                 ?  ? [        U =(       d    S5      R                  5       nU(       d  g[        R                  " SU5      (       a  US S $ [        R                  " SU5      (       a  US S S-   USS  -   S-   US S -   $ [        R                  " S	U5      (       a,  [        [
+        US S
+ 5      S
+-   5      S-   US
+S -   S-   USS
+ -   $ g)Nrw   z^\d{4}-\d{2}-\d{2}?   z\d{8}?   ?-?   rO   z\d{7}?   iw   ?   ?   )r`   r{   r?   rJ  r?   ra   )rs   r?   s     r\   ?_date_stringrY  \  s?    ?
+?? ? ?"C???	?%?+?+????	?"?"?????'??-?蚊軒??8?8?	?"?"??????&?'??-?蚊軒??8??>?靛默??I?I?
+r^   c                ?  ? [        U [        [        45      (       a
+  [        U 5      $ [         U =(       d    S5      R	                  5       R
+                  SS5      R
+                  SS5      R
+                  SS5      nU(       a  US ;   a  g  [        U5      nX":X  a  [
+        U5      S:  a  U$ S $ ! [        [        4  a     g f = f)	Nrw   r<  u   嚗T  u   嚗+)z--z---zN/ArT  u   ? 4vC)	r?   ra   ?floatr`   r{   r?   ?abs?TypeErrorr?   )rs   ?textr?   s      r\   ?_numberr`  j  s?    ?????&?&??????!?!?#?+?+每??4?<?<萬錕?H?P?P耇V胠[?\D???;?;???????)柚?勃睥?@?J駱?J鸂?"? ??   ? B+ ?B+ ?B>?B>c                譒  ? [         U    n[        5       n Xg;  a  X[        U    S/ / SS. $ [         U5      n[	        U5      n	U S:w  aA  S V
+s/ s H  o枓	;  d  M
+  U
+PM  
+   n
+n
+U
+(       a!  [
+        US-   S R
+                  U
+5      -   S5      e[        X5      n0 n
+U S:X  aS  [        [        R                  S	 U=(       d    /  5       5      5      S S
+ nU(       a  S
+U	;   a  SR
+                  U5      U
+S
+'   OS
+U	;   a  XS
+'   SU	;   a  X-S'   X=S'   SU	;   a  SOSn[        XmXLUS9nUS   nSU	;   a  UR                  S SS9  U U[        U    SUS   U[        U5      [        S U 5       S S9=(       d    S UR                  S5      =(       d    UR                  S5      =(       d    SS.	$ s  sn
+f )N?not_authorized?   ?桀? TEJ API Key ?芣?甈迨鞈?銵具 rn   r?   ?labelrX   r?   r1  r?   r   r	  uC    蝻箏?敹???賂??交?甈?嚗歇?迫?芰祟?豢閰ｇ??, r_   c              3  ?   #   ? U  H>  n[        U5      R                  5       (       d  M#  [        U5      R                  5       v ?  M@  
+   g 7frU   )r`   r{   ?r   rs   s     r\   r  ?_fetch_dataset.<locals>.<genexpr>?  s7   ?  ?p浺X?偟`胊f罞g荺m娭m荺o?6七?Η?4?4?6?6浺X鑸
+   ?A?A憖   r:   r<  r
+  r
+  ?mdate.gte?mdate.ltez
+mdate.descrw   )rG  r?   rI  r1  c                ?   ? [        U R                  S5      5      $ )Nr
+  ?rY  rm   )?rows    r\   r?   ?_fetch_dataset.<locals>.<lambda>?  s    ?究眨定針???@r^   T)rn   ?reverse?okr?   c              3  轒   #   ? U  H  n[        UR                  S 5      5      v ?  M!  
+   g7f)r
+  Nrn  ?r   ro  s     r\   r  ri  ?  s!   ?  ?D演??????2?3?3演鑸   ?))?defaultr  )	rn   r?   re  rX   r?   r1  rB  ?asOfr  )?TEJ_TABLESrP  ?TABLE_LABELSr?   r   rR   r  r'  r?   r?   ?fromkeysrN  rI  r?   rE  rm   )r   r:   ?start_date?end_daterG  ?account_codesr?   ?accessr?   r?   r?   ?missing_filtersr?   r  ?wantedrI  r?   r1  s                     r\   ?_fetch_datasetr  w  s?   ??#E?? F????鴕?R?&?羨?B?
+? 	
+? ??H??'G??*?*?=?U?=哻T??=??U????]?]胜d荴i娏i芔y罛z?z??? 
+?  ??6G?G??*?*??p館脘X胘X籸X?p?p?q茺v苫v?w????'?!?.鸆
+??"???-? ?+? ?"?-??D????RF???D???????@???O????*????$?????D靖?D?S?[胇[???0?U蚜微尉??O?U耏U?
+? 
+╟/ Vs   ?	F?Fc           	     鶈  ? 0 nU =(       d    /  H?  n[        UR                  S5      =(       d    S5      R                  5       nU(       d  M=  [        UR                  S5      =(       d    U5      [        UR                  S5      =(       d    S5      [        UR                  S5      =(       d    S5      [        UR                  S 5      =(       d    S5      UR                  S5      S	.X'   M?  
+   U$ )
+Nr:   rw   r<   r=   r>   rT  r?   r;   )r?   ?englishNamer>   rF  ?sequence?r`   rm   r{   )r1  ?mappingro  r:   s       r\   ?_account_mapr?  ?  s?    ?G?????????(?)?/?/?1?????,?4??5?"?????3?9郢?:??2究?3??2??3??,?? ? Nr^   c                蹸  ^^^? SSSSS.nSSS S SS	S
+.n0 nS
+ GH?  nU R                  U5      =(       d    0 n U R                  S
+5      =(       d    /  Vs/ s H  n[        U[        5      (       d  M  UPM  
+   n	nU	 Vs0 s H5  o                  S5      (       d  M  [         UR                  S5      5      U_M7  
+   n
+nUS
+:X  a,  U
+R	                  SSSSS.5        U
+R	                  SSSSS.5        UR                  US5       V
+s/ s H  o蒿
+;   d  M
+  U
+PM  
+   nn
+US;   a?  [
+        R                  US5      n
+U	 H~  m[         TR                  S5      =(       d    S5      n
+SR
+                  U4S jS 5       5      mU
+(       d  MJ  X?  d  MQ  [        U4S jU
+ 5       5      (       d  Mm  UR                  U
+5        M  
+   [        U R                  S5      =(       d    / 5      nU(       d=  [        U
+5      S S =(       d(    U(       a  [        US   R                  5       5      S S O/ nUS S n/ nUS
+:X  a?  [        U Vs1 s H5  nUR                  S5      (       d  M  [        UR                  S5      5      iM7  
+   snS S!9S S  nU Vs/ s H%  n[        UR                  S5      5      U;   d  M#  UPM'  
+   nnU V^s/ s H%  m[        U4S" j[         5       5      (       d  M#  TPM'  
+   nnU=(       d    US XF    nOUS UR                  US 5       nU H<  mUR                  U V
+s0 s H  o蓉;   d  M
+  U
+TR                  U
+5      _M  
+   sn
+5        M>  
+   U R                  S#5      U R                  S$5      U R                  S%5      U R                  S&5      U V
+Vs/ s HE  o蒿
+;   d  M
+  S Vs0 s H-  nX?   R                  U5      c  M  UX?   R                  U5      _M/  
+   snPMG  
+   snn
+UU R                  S'5      S(. XV'   GM?  
+   S)S*UUUS+.$ s  snf s  snf s  sn
+f s  snf s  snf s  snf s  sn
+f s  snf s  snn
+f ),N)r
+  r
+  r   r   r   r   r    r!   )r
+  r
+  r"   r#   r$   r%   )r
+  r
+  r*   r+   r,   r-   r.   r/   r0   r1   r2   r3   r4   r5   r6   r7   )r
+  r
+  rA   ?accountNamerB   ?accountUnit)r   r   r   r   rV  r  rW  ?   ?r   r   r   r   r   r   r?   r?   r   r?  u   ??蝘rT  )r?   r<   r>   r?  u   ?桐?r)   )r   r   rw   r  c              3  鎩   >#   ? U  H(  n[        TR                  U5      =(       d    S 5      v ?  M*  
+   g7fr  r  )r   rK  rr   s     r\   r  ?_compact_ai_context.<locals>.<genexpr>?  s(   鼞  ?i浶h聘?佚？沃Μ?9郢?:?:浶h鑴  r  c              3  ?   >#   ? U  H	  oT;   v ?  M
+  
+   g 7frU   r)   r  s     r\   r  r?  ?  s   鼞  ?[淯Z???淯Z鑴  r1  rO   r   r  r
+  T)rq  c               3  鏮   >#   ? U  H*  o[        TR                  S 5      =(       d    S5      ;   v ?  M,  
+   g7f)r?  rw   Nr  )r   ?termro  s     r\   r  r?  ?  s7   鼞  ?  =L?  tK苙o麓???耇^粄_脭e胉e笊f?f?  tK鑸   ?5r?   re  rX   rv  r?   ) r?   re  rX   rv  r?   r1  r?   r@  ?TRAIL)rD  ?databaser:   ?yearsr?   )rm   r?   r?   r`   ?setdefaultr  r  r  r?   r?   ?keysr?   rY  ?FINANCIAL_ACCOUNT_TERMS)?datasetsr:   r?  r$  ?row_limits?compactrn   ?datasetrr   ?source_columnsr#  r?   r%  r&  ?source_rowsr1  ro  ?dates?selected_rows?importantrK  r  s           `       `    @r\   ?_compact_ai_contextr?  ?  s   ? ?`?P?
+? e?I? ?蚊??郢?J? G?^?????#?)??3涔呱??B?H駭?H?d?H?屇胠\偩b脡c??H??d?K?`榨訊洙帄胠^脧_?0?????)?*求?0鉋??`??$?$?? ? ??耇_舡l?m?n?? ? ??耇Y胉f?g?h?.吞（???;?Q?;勵?P?;??Q??-?-?&?*?*???3?&??????+?1禿?2???i圁h?i?i????0巽?[垸Z?[?[?[??)? '? ????.?4??5??????*?f烼]氟袁?將?G?G?I?J??N胉e???????$?$?翳?f歸群耷X舺\埇\胅d舺e?:?????9?:翳?f茀t?u苬x苡x?y?7?c枝????羾W笒X?Y胅b?b呱?c?5?  M????  =L?  tK?  =L?  :L???  M?$?5??G???H?%?=坍﹚軏??=?>????Q??繆?,??,??Q?R? ? ??)???)???+???'? %??$??9? E唊Y?  E毨Y酌胅f娭l荺p娭p苕v罞w?2????+?+汞?2?2唊Y?  E?$?? ???)?
+
+??? _礓 !?????? ╟S e恒`╟ R╟ g恒c╟ M╟
+ R╟ E╫sx   ?O:?O:?O??O??	P?P?P	
+?P	
+?"P?P?"P?P?	P?P?	P"?P"?P?P? P"?P"c                闛  ^ ^^^^ ? [         R                  " ST 5      (       d  [        SS5      e[        R                  " [
+        5      R
+                  5       nU[        ST-  S-   S9-
+  R                  5       mU[        SS9-
+  R                  5       m UR                  5       mS T T4nU UUU U4S jn[        US	U5      $ )
+N?\d{4,6}u7   ?∠巨隞???澆??航炊嚗?頛詨 4嚚? 蝣潔誨??   im  ?   ??daysztej-stock-snapshotc                 ?   >^^? [        5       n 0 n[        S   nTS4TS4TS4TS4TS4TS4S.mUUU4S jn[        S S9 nT Vs0 s H  oTR                   X55      U_M  
+   nn[	        U5       H  n Xg   n U R
+                  5       X'   M  
+   S S S 5        X ;   a~   [        [        R                  S UR                  S
+0 5      R                  S5      =(       d    /  5       5      5      m[        SU[        [        TS S 5      5      4SUUUU4S j5      US'   OSU[        S   S/ / SS
+. US'   [!        UR                  S0 5      R                  S/ 5      5      n	UR                  S
+0 5      n
+U
+R                  S/ 5       H?  n
+U	R                  [        U
+R                  S5      =(       d    S5      R#                  5       0 5      nUR                  S5      =(       d#    [        U
+R                  S5      =(       d    S5      U
+S'   UR                  S5      =(       d    SU
+S'   UR                  S5      =(       d    SU
+S'   M?  
+   SSSSSS S.n
+U
+R%                  5        H0  u  p^XQ;   d  M  X   R                  S5      =(       d    / S U X   S'   M2  
+   US   R                  S5      =(       d    / S S! US   S'   UR'                  5        VV
+s/ s HW  nUR                  S5      =(       d    /   H5  n
+U
+R                  S"5      (       d  M  [)        U
+R                  S"5      5      PM7  
+   MY  
+   nnn
+S#S$TT[*        R,                  " [.        5      R1                  S%S&9U(       a
+  [3        U5      OS U[5        UTT5      S'.$ s  snf ! [          a2  nU[        U   [        U   S	/ / [        U5      S S
+ S
+. X'    S nAGM<  S nAff = f! , (       d  f       GN-= f! [          a+  nSU[        S   S	/ / [        U5      S S
+ S
+. US'    S nAGN仉 nAff = fs  sn
+nf )(Nr   i?  濊  i?  r?  c                 ?   >? TU    u  p[        U TUTU5      $ rU   ?r  )rn   ?startrG  r:   r{  ?plans      r\   ?load_one?_stock_snapshot.<locals>.loader.<locals>.load_one  s!   ? ????!?沃蚜粳?D?Dr^   rS  )?max_workersr?   r?   rd  c              3  黀   #   ? U  Hn  n[        UR                  S 5      =(       d    S5      R                  5       (       d  M;  [        UR                  S 5      =(       d    S5      R                  5       v ?  Mp  
+   g7f)rA   rw   Nr?  rt  s     r\   r  ?_stock_snapshot.<locals>.loader.<locals>.<genexpr>%  sW   ?  ? 3?V???????.?4??5?;?;?=? ;?????+?1禿?2?8?8?:?:?V鑸
+   ?A8? 8A8r   r1  ztej-account-dictionaryrj  r?   c                 ?   >? [        STTTST 5      $ )Nr   i?  r?  )r|  r:   r{  ?long_starts   r\   r?   ?_stock_snapshot.<locals>.loader.<locals>.<lambda>,  s   ? ???嚎耏[胅a胉p?qr^   rb  rc  rA   rw   r?   r?  r>   rT  r?  rF  ?accountGroupr?  壆   i   嶮   r
+  r@  r?  r?   r?   )rD  r?  r:   r?  ?updatedAtrv  r?  ?aiContext)rP  rw  r   ?submitr   r?   r?   rx  r`   r?   r?   ry  rm   rt   r,  r?   r?  r{   r?   ?valuesrY  r    rq   r?   r?   rE  r?  )r}  r?  ?dictionary_tabler?  ?poolrn   ?futures?futurer?   ?dictionary?financialro  r?   r?  rG  r?  ?all_datesr|  r?  r:   r{  r?  ?short_startr?  s                    @@r\   rp   ?_stock_snapshot.<locals>.loader  s  ? ?"?$????%?:?;?? #?)?#?)?)??/?"?(?"?(?+汽?2? 
+??	E?  杗?.?愖F?G????1??6??G?&?/?????*冶﹐Μ? 0? /? ?%?
+?$三吞（? 3?(??????D?H?H??P?V耔V?V?3? &? !?? 29?-???競胐`胅`羑a笉b笓c?d胦k?q?2??-?.? ,?F?%?:?;籿W??a?.?)?*? "????C靜?H?L?L耷W?X?Y???3訌?8???????,? 又?????<?B??C?I?I?K?P?(??汲?4?V?睜澶逼雕?O?U耏U?V???(??汲?4?;????)??狂?6?<???? -? ??祿?
+?? %?*?*?,???1??:?:??B?H駭???Q???%? -? 3;?O?P?T?T耷[?\?b胜b胏h胗h?i??%?&?.? $???,?
+?,?????+?1禿?1???? 
++?????)?*?1? 
++?,? 	? 
+? %????!??土?.?8?8??8?L?/?訊? ?,汴配萬?C?	
+? 		
+╟{ H欚
+ !? ?"柬?奇辮耔W唋X?)軔?弤耏V肜胠\胑\?%
+ /?.2 ? 
+?/?J?)?>????!??睜?????2??-?.
+>
+sl   ?N0?M,?N0?M1?N0?A<O ?8O:?"O:?N0?
+N- ?&N( ? N0?N- ?N0?
+N? ?
+O7? O2?O7i?  ?r?   r?   rR   r    rq   r?   r   r   r?   rt   )r:   r?  ?today?cache_keyrp   r{  r?  r?  s   ``   @@@r\   ?_stock_snapshotr?  ?  s?   ? ?
+????)?)??P耎U?V?V???!?&?&?(E???罕?郢?9?:?:?E?E?GJ????.?.?9?9?;K???? H?%沃?3I?Y
+? Y
+矏 ???*?*r^   c                 ?  ^ ^^^ ? [         R                  " ST 5      (       d  [        SS5      eSSSSS SS	.nTU;  a  [        S
+S5      e[        R                  " [
+        5      R
+                  5       nU[        UT   S
+9-
+  R                  5       m UR                  5       mST T4nU UU U4S
+ jn[        UTS;   a   SU5      $ SU5      $ )Nr?  u   ?∠巨隞???澆??航炊??   ?   rj  氄   i~  il   )?1M?3M?6M?1Y?3Y?5Yu   銝?渡? TEJ K 蝺???  z
+tej-candlesc                 韟  >? [         S   n [        U 5      n[        U5      nSnU Vs/ s H  oDU;  d  M
+  UPM  
+   nnU(       a  [         SSR	                  U5      -   S5      e[
+        U5      S Vs/ s H  oDU;   d  M
+  UPM  
+   sn-   n[
+        U TTTS .SUS	S
+9n 0 nS n	U S
+    H?  n
+[        U
+R                  S5      5      n
+S
+ Vs/ s H  n[        U
+R                  U5      5      PM  
+   nnUu  p煣nU
+(       d  MV  [        S U 5       5      (       d  Mo  U[        U
+U5      s=::  a  [        U
+U5      s=::  a  U::  d  M?  O  M?  X磊UU[        U
+R                  S5      5      S.X?   U	b   U
+[        U	R                  S5      5      :?  d  M?  U
+n	M?  
+   [        U5       Vs/ s H  nUU   PM
+  
+   nnU(       d  [         SS5      eTTUSUS   S   SUS   S   US   S   U	(       a  [        U	R                  S5      5      OS U	(       a  [        U	R                  S5      5      OS U	(       a  [        U	R                  S5      5      OS S.S. $ s  snf s  snf s  snf s  snf )Nr   )r
+  r
+  r   r   r   r   u,   TEJ TRAIL/TAPRCD 蝻箏? K 蝺?閬?雿?rf  r_   )r   r   r    r!   )r
+  rk  rl  r7  z	mdate.asc)r  rG  r?   rI  r1  r
+  )r   r   r   r   c              3  譑   #   ? U  H  oS L=(       a    US:?  v ?  M  
+   g 7f)Nr   r)   rh  s     r\   r  ?_candles.<locals>.loader.<locals>.<genexpr>?  s   ?  ?O?聘??,?:????:?鑸   ?r   )rj   ?open?high?low?closer   u[   TEJ TRAIL/TAPRCD 瘝????∠巨???風?脫 K嚗?蝣箄????蟡其誨??   u%   TEJ TRAIL/TAPRCD嚗風?脫鞈?嚗rj   ?historical_dailyr?  r   r    r!   )r   ?price?pe?pb?dividendYield) r:   r-  ?candlesrD  rv  ?quality?valuation)rw  r?   r   rR   r  r?   rN  rY  rm   r`  ?allr  rE  r?   )r?   r?   r#  ?requiredr?   ?missingr%  r?   ?candles_by_date?latest_rowro  ?dayr?  ?open_price?high_price?low_price?close_pricern   r?  r:   ?endr?  ?windows                      r\   rp   ?_candles.<locals>.loaderl  sR  ? ???$???#??#?-??L??,?F％碰?E?？??F???I柟囗胘]粌^?^胜c?d?d????a?w?a牡苹v孬v劫?a?w?w????!?錕?H????
+?? ????????/?0?a?b?a??,?a?b?C?:肚??O??O?O?O????<?j?雕羾[笄\?j胜j?j?j?#??(??)?????;?<?,?(? "?)沒尊???羾W笓X?Y?Y?(?? "? 4:??J?K?J每???'?J??K???x茌}?~?~????=???'?)????+? ???-?F沆?7?8?F沆?7?8滀Q??????B?C胇[??
+? 	
+╟; G╟ %x╟ c╟ Ls"   ?H??H??	I?I?$I	?I)r?  r?  i   i   r?  )r:   r?  ?spansr?  r?  rp   r?  r?  s   ``    @@r\   ?_candlesr?  a  s?   ? ?
+????)?)??4軏?:?:???粱??OE?
+???8??>?>???!?&?&?(E??﹐?2?2?=?=??E????C???-I?0
+? 0
+瀺 ???<??O?O???O?Or^   c                鵹  ? U R                   R                  SS5      nUR                  S5      (       d  [         SS5      eUR                  S5      n[	        U5      (       d  [         S S5      eU" US	S  R
+                  5       5      n[
+        UR                  S
+S5      5      R
+                  5       R                  5       nUR                  S
+5      =(       d
+    [        5       nU(       a  XV;  a  [         SS
+5      eg )N?Authorizationrw   z Bearer u:   雿輻 TEJ 撠平?弦??隢??餃 Google 撣唾???   ?verify_google_id_tokenu,   敺垢 Google 頨怠?撽?撠???x   rX  ?email?TEJ_ALLOWED_EMAILSuL   甇?Google 撣唾?撠?脣? TEJ 雿輻??嚗??舐窗蝬脩?蝞∠??～?   )	r?   rm   ?startswithrR   ?callabler{   r`   ?lowerr  ) ?handler?ns?auth?verifierr?   r?  r?   s           r\   ?_authorize_requestr?  ?  s?    ????????3D?????%?%??S耷X?Y?Y??.?/H?????E龍?K?K????$?%D???????%?&?,?,?.?4?4?6E??)?*?3柚前G??(??e胍j?k?k? )r^   c                ?  ?  U R                   S   n[        R                  " 5       n[           [        R
+                  U/ 5       Vs/ s H  o2U-
+  S:  d  M
+  UPM  
+   nn[
+        U5      S:?  a  [        SS5      eUR                  U5        U[        U'   S S S 5        g ! [          a    Sn N = fs  snf ! , (       d  f       g = f) Nr   ?unknown?   r?   u4   TEJ ?亥岷??餌?嚗?蝔????岫??   )	?client_addressr?   rj   ?_RATE_LOCK?_RATE_BUCKETSrm   r?   rR   r?   )r?  ?iprq   ?stamp?recents        r\   ?_rate_limitr  ?  s?    ???#?#?&?? 
+???C??2?6?6郢??>?S?>??羾R哷R??>??S??????Q耏V?W?W?????"??? 
+?欚  ? ??? T? 
+?4   ?B ?B2?B-?B-?7B2?B*?B*?B2?
+C  c           
+     ?  ?  [        X5        [        U5        [        UR                  5      nUR                  S:X  a  UR
+                  S[
+        5       5      $ UR                  S:X  Ga7  UR                  S5      =(       d    S/S   R                  5       S S  nU(       d  [        SS	5      e[        S
+[        USS
+9-   5      n[        U[        5      (       aJ  UR                  S5      =(       d2    UR                  S
+5      =(       d    UR                  S5      =(       d    / n[        5        Vs1 s H   ofS   iM	  
+   n n/ n[        U[        5      (       a  UO/  GH-  n[        U[        5      (       d  M  [!        UR                  S5      =(       d    UR                  S5      =(       d    S5      R                  5       R#                  5       n	[$        R&                  " SU	5      (       d  M?  UR)                  U	[!        UR                  S5      =(       d    UR                  S5      =(       d    S5      [!        UR                  S5      =(       d    UR                  S5      =(       d    S5      S S UR                  S5      X?   S.5        GM0  
+   UR
+                  SXHS S S.5      $ UR                  S:X  a<  UR                  S5      =(       d    S/S   n
+UR
+                  SU
+[+        U
+5      S.5      $ UR                  S:X  GaK  UR                  S5      =(       d    S/S   n
+[+        U
+5      n
+[-        U
+5      n 0 nUR                  S5      =(       d    S/S   R                  5       n
+UR                  S 5      =(       d    S/S   R                  5       nUR                  S!5      =(       d    S/S   R                  5       nU
+(       a
+  S"U ;   a  X郿"'   U(       a
+  S#U ;   a  X霐$'   U(       a
+  S#U ;   a  X%'   UR                  S&5      =(       d    S/S   nU(       aI   [.        R0                  " U5      n[        U[        5      (       d  [        S'S	5      eUR5                  U5         [7        UR                  S(5      =(       d    S)/S   5      n[;        U
+U[=        S+[?        US,5      5      UR                  S-5      =(       d    S/S   UR                  S.5      =(       d    S/S   RA                  S/5       Vs/ s H  nUR                  5       (       d  M  UPM  
+   sn=(       d    S UR                  S05      =(       d    S/S   S19nUR
+                  SU5      $ UR                  S2:X  a?  UR                  S5      =(       d    S/S   R                  5       n
+ [7        UR                  S35      =(       d    S4/S   5      n[=        S+[?        US65      5      nUR
+                  S[C        U
+U5      5      $ UR                  S7:X  af  UR                  S5      =(       d    S/S   R                  5       n
+UR                  S85      =(       d    S9/S   nUR
+                  S[E        U
+U5      5      $ UR
+                  S:S;S<05      $ s  snf ! [2          a
+    [        S'S	5      ef = f! [8        [2        4  a
+    [        S*S	5      ef = fs  snf ! [8        [2        4  a    S5n GNf = f! [          a1  nUR
+                  URF                  S;[!        U5      05      s S nA$ S nAf[2        [8        4  a    UR
+                  S	S;S=05      s $ [H          a    UR
+                  S>S;S?05      s $ f = f)@Nz/api/tej/statusr8  z/api/tej/search?qrw   r   r?  u$   隢撓?亥??”???摮?   z
+search/table/r?   r?   r?   r)  r?   r?   r?   rA  r?   ?tableDescr  r?  ?matchType)r?   rA  r	  r
+  ?authorizedr?  )?keyword?resultsz/api/tej/metadatar?   )r?   r?   z
+/api/tej/datar:   r?  r?  r
+  r
+  rk  rl  r  u    filters 敹???JSON ?拐辣?G  ?300u   瘥?蝑敹??舀?詻i   r7  r3  r?   r<  rI  )r  rG  rH  r?   rI  z/api/tej/stockr?  ?5rW  rR  z/api/tej/candlesr-  r?  r?   r?   u   ?芰 TEJ 蝡舫?u   TEJ ?亥岷??澆??航炊?_   uE   TEJ ???急??⊥?摰??亥岷嚗?瑼Ｘ Render 敺垢?亥???%r?  r  r   r?   r?   ?json_replyr?   rm   r{   rR   r?   r
+   r?   r?   r?   r?   r`   r?   r?   r?   r?   r?   r   r?   r?   r?   r  ra   r^  rN  rE  r  r?   r?  r?  rX   r?   )r?  r?  ?parsed?argsr  r?   rr   r?   r1  r?   r?   r?   r  r:   r?  r?  ?raw_filters?extrarG  r   r?  r?  r?   s                          r\   ?_handle_getr  ?  sI   ?^{???'???????%?????+?+??%?%???5?5????+?+???,??災?0?6?6?8???=???E龍?K?K???針靜?H?H?I????'?'????-?a???碎?E?a???耔Z粄[?a胙a??;??>?????>??,汲幅?:?:???B??!???-?-????2?P辱搬庾腸?J?P?Q?W?W?Y?_?_?a???>??I?I?????'?$匣—男?:?T粱瞥閘償?N?T耎T?U?$匣—男?:?[粱瞥閘嚅?U?[胑[?\胅a胣a?b?%????6?*?5?? ? C? ?%?%針羾T耇T??V?W?W????-?-??&?.????2??%?%託?耎W笒X?Y?Z?Z?????)??&?.????2? ??'?%?/???$?,??災?0?6?6?8??&?.????2?8?8?:?????*杗?.?4?4?6????)?&?????+?,??$???)?*??$????.?6????:??L? ?3? "???.?.?"?E龍?K?K????%?
+F??.?9????=?>?? "???????.?/????-?5??郝?9?)匣—甬?8?@祺睥??D?J?J??O?]?O耏T舸Z垶Z舸\??O?]?e胊e??&?.????2? ? ?%?%??2?2????*?*??$?,??災?0?6?6?8?
+??.?7????;?<?? ????*??%?%????G?H?H????,?,??$?,??災?0?6?6?8??'?1求???5??%?%?蚤??A?B?B??!?!???D?E?F?F╟Q ?欚N "? L?"?E龍?K?K?L ?*? 
+F?????E?E?
+F ^欚 ?*? 
+???
+ ? C??!?!???肓?睜??A?B?B??"? U??!?!???R?S?T?T?? {??!?!???x?y?z?z?{?   [ ?C[ ?Y'?E%[ ?A
+[ ?D#[ ?Y, ?2[ ?'Z ?A([ ?Z&?Z&?<[ ?<[ ?'Z+ ?1[ ?A5[ ?[ ?[ ?Z?[ ?Z#?[ ?[?[ ? [?[ ?
+]?&[:?]?']?]?]c                ?   ^ ^? T R                  S5      nUb  [        USS5      (       a  gUR                  mUU 4S jnX!l        SUl        g) zIInstall authenticated TEJ GET routes without replacing existing handlers.?HandlerN?_tej_routes_installedFc                ?   >? SSK Jn  U" U R                  5      nUR                  R                   S5      (       a  [	        TX5      $ T" U 5      $ )Nr   )?urlsplitz	/api/tej/)?urllib.parser  r?   r?  r  )rY   r  r  ?original_get?server_globalss      r\   ?patched_get?install.<locals>.patched_get&  sA   ? ?)?????$?????!?!??.?.?系?<?<??!?!r^   T)rm   ?getattr?do_GETr  )r  ?handler_classr  r  s   `  @r\   ?installr#    sL   ? ?"?&?&?1M?????N羾U?V?V?? ?'?'L?"? '??.M?'r^   )Nr?  T)?   )Nr6  rw   Nrw   rU   )@?__doc__?__future__r   r?   ry   r?   ?threadingrj   ?concurrent.futuresr   r   r    r   r   r	   ?urllib.errorr
+   r
+   r  r   r
+   r   ?urllib.requestr   r   rw  rx  r  r  r?  rl   ?Lockrk   r  r  r?   r?   r?   rR   rt   r|   r?   r?   r?   r?   r?   r?   r?   r   r'  r4  rN  rP  rY  r`  r  r?  r?  r?  r?  r?  r  r  r#  r)   r^   r\   ?<module>r,     s?  ??? #? 
+? 	? 	? ? 
+? ?? 8? 8? ,? 3? 3? +? ??%???(?&?
+? ,?#?/?+? ?.?2??? U???? \?1?
+? a? O? e??? ? 
+??
+??
+?
+?
+????%?& ?? ?	??&H櫟?3?? ?
+;?m?? "攌!?0瀤:?
+?
+?.瀢?@攌d+櫌=P徿
+l?
+#?_{豃/r^   
