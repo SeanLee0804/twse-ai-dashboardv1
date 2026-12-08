@@ -1,0 +1,611 @@
+?
+     tkJ?  ?            	      ?   ? S r SSKJr  SSKrSSKrSSKrSSKrSSK r SSKrSSK	r	SSK
+r
+SSK
+JrJ
+r
+  SSKJrJrJrJr  SSKJrJr  SS KJr  SSKJrJrJr  SS	KJrJr  SS
+KJrJ r   \" \!5      RE                  5       RF                  r$\RJ                  RM                  S
+\RJ                  RM                  S5      (       a  S
+OS5      r'\(" \RJ                  RM                  S\RJ                  RM                  SS5      5      5      r)\RJ                  RM                  SS5      RU                  S5       V s1 s H)  o RW                  5       (       d  M  U RW                  5       iM+  
+   sn r,\RJ                  RM                  SS5      RW                  5       r-\RJ                  RM                  SS5      RW                  5       r.\RJ                  RM                  SS5      RW                  5       r/\RJ                  RM                  SS5      RU                  S5       V s1 s H7  o RW                  5       (       d  M  U RW                  5       Ra                  5       iM9  
+   sn r1\RJ                  RM                  SS5      RU                  S5       V s1 s H7  o RW                  5       (       d  M  U RW                  5       Ra                  5       iM9  
+   sn r2\Rf                  " 5       r40 r50 r6\Rf                  " 5       r7Sr8Sr9SSS.r:SS S.r; " S! S"\<5      r=SCS# jr>S$ r?S% r@S& rAS' rBS( rCS) rDS* rES+ rFS, rGS- rHS. rIS/ rJSDS0 jrKS1 rLS2 rMSDS3 jrN\" \" S4S595      rOS6 rPS7 rQS8 rRS9 rS " S: S;\5      rTS< rUSSKVrW\WR?                  " \Y" 5       5        \ZS=:X  a9  \[" S>\' S?\) S@35        \[" SA5        \[" SB5        \" \'\)4\T5      R?                  5         ggs  sn f s  sn f s  sn f )EzWSE Pro local data gateway. Python 3.9+ stdlib only. Binds to localhost.
+Data: TWSE & TPEx public market snapshots; FinMind optional OHLC, TWSE historic OHLC fallback.
+Never manufactures prices. This is NOT a trading or real-time quotation service.
+?    )?annotationsN)?ThreadPoolExecutor?as_completed)?datetime?date?timedelta?timezone)?ThreadingHTTPServer?SimpleHTTPRequestHandler)?Path)?parse_qs?urlencode?urlsplit)?Request?urlopen)?HTTPError?URLError?HOST?PORTz 0.0.0.0z	127.0.0.1?TWSE_PORT?8000?ALLOWED_ORIGINSzIhttps://seanlee0804.github.io,http://localhost:8000,http://127.0.0.1:8000?,?FINMIND_TOKEN? ?GEMINI_API_KEY?GOOGLE_CLIENT_ID?AI_ALLOWED_EMAILS?TEJ_ALLOWED_EMAILSi蟹zMTWSE-Research-Dashboard/1.1 (personal research; https://openapi.twse.com.tw/)z2https://openapi.twse.com.tw/v1/opendata/t187ap03_Lz5https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O??   銝??   銝?z;https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALLz8https://www.tpex.org.tw/openapi/v1/tpex_mainboard_quotesc                  ?   ^ ? \ rS rSrSU 4S jjrSrU =r$ )?DataError?   c                ?   >? [         TU ]  U5        X l        g ?N)?super?__init__?status)?self?messager*   ?__class__s      ?server.pyr)   ?DataError.__init__(   s   ? ?
+????!???    )r*   )瀄  ) ?__name__?__module__?__qualname__?__firstlineno__r)   ?__static_attributes__?__classcell__?r-   s   @r.   r$   r$   '   s
+   ? ?? r0   r$   c           	     ?  ? [        U [        SS.U=(       d    0 ES9n [        X2S9 nUR                   [        S-   5      n[
+        U5      [        :?  a
+  [
+        S5      e[        R                  " UR                  S 5      5      sS S S 5        $ ! , (       d  f       g = f! [          aY  n UR                   S5      R                  S	S
+5      n O! [          a    S
+n  Of = f[
+        SUR                   S
+U S S  3S5      eS nAf[        [        4  a  n[
+        SU 3S5      eS nAf[        [         4  a  n[
+        SU 3S5      eS nAff = f)N?application/json)z
+User-Agent?Accept)?headers??timeout?   u   鞈?靘????之z	utf-8-sigi   ?utf-8?replacer   u   鞈?靘? HTTP z: 幯   r1   u$   鞈?靘?????暹??◤??澥  u!   鞈?靘? JSON 閫???航炊嚗?r   ?USER_AGENTr   ?read?MAX_BYTES?lenr$   ?json?loads?decoder   ?Exception?coder   ?TimeoutError?ValueError?UnicodeDecodeError)?urlr<   r>   ?req?res?data?e?detailss           r.   ?fetch_jsonrV   -   s/   ??柙籺V?j胂b莨h胦h?j?kC?F??*牢?????*????$??:?;?;?????6?7? +?*?*
+ ? M?	??)?)???=鸂? 	??	?,汨狽坷沈蚪針聖?陣邕?F??L?L?#? I??>義筧?B錕?H?H?*?+? F??;睪?????E?EFk   ?B 你B?	B ?
+B ?B ?B ?
+E?!C
+?C;?C?C;?C?"C;?E?D?E?D??Ec                鏹  ? [         R                   " 5       n[           [        R                   U 5      nU(       a  X4S   -
+  U:  a  US   sS S S 5        $ S S S 5        U" 5       n[           [         R                   " 5       U4[        U '   S S S 5        U$ ! , (       d  f       ND= f! , (       d  f       U$ = f)Nr   r?   )?time?LOCK?CACHE?get)?key?ttl?loader?now?old?values         r.   ?cachedrb   A   s|    ????C?
+?????????%??? 
+??? 
+E?
+???)??? 
+?L? 
+?
+ 
+??L   ?B?B!?
+B ?
+B0 c                镽  ? [        U [        [        45      (       a
+  [        U 5      $ [         U =(       d    S5      R	                  5       R
+                  SS5      R
+                  SS5      R
+                  SS5      nU(       a  US ;   a  g  [        U5      n X :X  a  [
+        U 5      S:  a  U $ S $ ! [          a     g f = f)	Nr   r   ?   嚗+?   嚗-)z--z---zN/Au   ?斗?u   ?斗rf   g 4vC)?isinstance?int?float?str?striprA   ?absrN   )ra   ?ss     r.   ?numro   M   s?    ?????&?&???
+???? ?(?(?灸?1?9?9???E?M?M耷X?YA???D?D????????罕???<?F??F鸂
+? ??   ? B+ ?B+ ?
+B8?B8c                顗  ? [        U =(       d    S5      R                  5       n[        R                  " SU5      nU(       a   [	        US   5      S-   S SUS     SUS    3$ [        R                  " S	U5      nU(       a4  [	        US   5      S-   S S[	        US    5      S
+ S[	        US   5      S
+ 3$ [        R                  " S
+U5      nU(       a  U$ S $ )Nr   z(\d{3})(\d{2})(\d{2})r?   iw   ?04drg   ?   ?   z(\d{2,3})/(\d{1,2})/(\d{1,2})?02dz(\d{4})-(\d{2})-(\d{2}))rk   rl   ?re?fullmatchri   )ra   rn   ?ms      r.   ?iso_daterx   Z   s?    ?
+???? A?
+???-秀?1A???????%?﹀杗災?妻汲?4?4?
+???5郝?9A???????%山?汨?ㄊ?討愀?硿?造?邕?F?F?
+???/??3A????r0   c                霦   ? [        [        R                  " SU 5      =(       d    [        R                  " SU 5      5      $ )Nz\d{4}z	00\d{3,4})?boolru   rv   )rL   s    r.   ?symbol_okr{   f   s(    ?????,?P???稞??P?Q?Qr0   c                譒  ? [        U R                  S5      =(       d2    U R                  S5      =(       d    U R                  S5      =(       d    S5      R                  5       n[         U5      (       d  g [        U R                  S5      =(       d2    U R                  S5      =(       d    U R                  S 5      =(       d    S5      R                  5       nU(       d  g [	        US:X  a  U R                  S	5      OU R                  S
+5      5      n[	        U R                  S
+5      5      nUS:X  an  Ubk  [        U R                  S5      =(       d    U R                  S
+5      =(       d    S5      nSU;   d  SU;   a
+  [
+        U5      * nOSU;   d  SU;   a
+  [
+        U5      n[
+        U R                  S5      5      n X#UUR                  S5      (       a  SOSUU[	        US:X  a  U R                  S5      OU R                  S5      5      [	        US:X  a  U R                  S5      OU R                  S5      5      [	        US:X  a  U R                  S5      OU R                  S5      5      [	        US:X  a  U R                  S5      OU R                  S5      5      U US:X  a  SS .$ SS .$ )!N?Code?SecuritiesCompanyCoderL   r   ?Name?CompanyName?SecuritiesCompanyNamer!   ?ClosingPrice?Close?Change?ChangeSign?Signrf   rg   rd   re   ?Date?00?ETF?   ?∠巨?OpeningPrice?Open?HighestPrice?High?LowestPrice?Low?TradeVolume?TradingSharesu   TWSE 摰?文?u   TPEx 摰?文??rL   ?name?market?type?price?change?open?high?low?volumer    ?source)rk   r[   rl   r{   ro   rm   rx   ?startswith)?rowr?   rL   r?   ?closer?   ?sign?days           r.   ?normalize_quoter?   k   s
+   ???[????A?B?[駢縵櫥?[胑[?\?b?b?dD???????b?????8?b睜澶逼籺[?\?b胜b?c?i?i?kD????訏?=?????'????笏S?TE??????"?#F?
+???0? ?????(?A每涊咒蚌保?A羨?B?????釘????媒?蚱????????#C?狄?????.?.?蚜???肖??A?+龍膿??W?肖??A?+龍膿??W?汲釗???????)靦糙鼬?T????B?,???羾_笒`?a??/??;?%?
+? 
+? BU?
+? 
+r0   c                ?   ? [         R                  " SS[        U =(       d    S5      5      R                   SS5      R	                  5       $ )Nz <[^>]+>r   z&nbsp;? )ru   ?subrk   rA   rl   )ra   s    r.   ?clean_official_cellr?   ?   s4    ?
+????吻禿?2?3?;?;碎駢?J?P?P?R?Rr0   c                ?  ^^? U R                  SS5      nS[        USSS.5      -   n[        US S9n[         U[        5      (       a-  [
+        UR
+                  S	S5      5      R                  5       S
+:w  a  [        S
+S5      e[
+        UR
+                  S
+5      =(       d    S5      nU(       a-  US S R                  5       (       a  US S U:w  a  [        SS5      eUR
+                  S5      =(       d    / nU(       d  UR
+                  S5      (       a  U/n0 nU GH  n U R
+                  S/ 5       Vs/ s H  n[        U5      R                  SS5      PM   
+   snmU4S jn	U	" S5      U	" S5      U	" S5      p甹
+U
+b  U
+b  Uc  Mh  U	" S5      U	" S5      U	" S5      p
+U	" S5      nU	" S5      U	" SS5      nnU R
+                  S/ 5       GHV  m[         T[        5      (       a  [        X俗5      [        T5      :?  a  M4  [        TU
+   5      n[        U5      (       d  MT  [        TU
+   5      n[        TU   5      nU(       a	  Ub  US::  a  M?  U4S  jn[        [        U" U5      5      5      n[        U" U5      5      nUb9  SU;   d  S!U;   a
+  [!        U5      * nO S"U;   d  S#U;   a  [!        U5      nOUS$;  a  S nUUS%UR#                  S&5      (       a  S'OS(UU[        U" U
+5      5      [        U" U5      5      [        U" U5      5      [        U" U5      5      U S)S*S+.
+UU'   GMY  
+   GM  
+   [        U5      S,:  a  [        S-S5      eU$ s  snf ).Nrg   r   z5https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX??ALLBUT0999rH   )r    r?   ?response?   r=   ?stat?OKu#   TWSE ?嗆??銵?撠?砍?rC   r    ?   u    TWSE ???交???銝??款tablesrS   ?fieldsr?   c                 轒   >? U  H"  n[        T5       H  u  p#X1:X  d  M  Us  s  $ 
+   M$  
+   g r'   )?enumerate)?opts?candidate?indexr\   r?   s       r.   ?col?twse_rwd_for_day.<locals>.col?   s.   ? ?!??+沙?3??'?$?? #4? "? r0   u   霅隞??u   霅?迂u	   ?嗥?靴	   ??靴	   ?擃u	   ?雿u   ?漱?⊥u   瞍脰??孵榆?   瞍脰?(+/-)u   瞍脰?蝚西?r   c                ?   >? U b  U [        T5      :  a  TU    $ S $ r'   )rG   )?at?records    r.   r[   ?twse_rwd_for_day.<locals>.get?   s    ? 灸姊?饅?餮????Y耷Y?Yr0   rf   re   rd   )r   ?X?xr   r!   r?   r?   r?   u    TWSE 摰雯??鈭斗??亦敺official_daily_close)
+rL   r?   r?   r?   r?   r?   r?   r?   r?   r?   r    r?   ?quality嶮   u2   TWSE ?嗆銵?銵典??芣?靘雲憭?????rA   r   rV   rh   ?dictrk   r[   ?upperr$   ?isdigitr?   ?list?maxrG   r{   ro   rm   r?   )?iso_day?compactrP   ?payload?raw_dater?   ?stocks?tabler?   r?   ?code_at?name_at?close_at?open_at?hi_at?lo_at?volume_at?change_at?sign_atrL   r?   r?   r[   ?deltar?   r?   r?   s                            @@r.   ?twse_rwd_for_dayr?   ?   s	  ? ???&G?A鯧????OC? ED? 
+DC???)G??$?$?沁涔呱?羨?B?C?I?I?K?S??=群?C?C?????&?,??-H??(?(?*?*肝??育肄?F??:睜?@?@???"?(F???)?)???F??釨G??胘X釕Y?Z毢Y硿?%?(?0?0?訌?8哷Y?Z??	? &)??8?罩?M宄耏^粅_??????A??#?0?逃?B磷?笈T?????'?? ??0?逅餞?T??????+?千?+?+毗???L偠S耔Z紞[?[??$沁︵?5???？?$沁︵?5??&?'???汞討侯??Y??)?甬??9?:?$﹖?α?2?? ???????睨?閃??汽Κ?萬?????0??????$????5?5??媒?矮??E????昤?託?冒???,訖?;?0? 2?? ,? 懹 
+?????L?Q?Q?M╟M [s   ?%L;c                 ?  ? Sn [        U SS9n[        U[        5      (       d  [         SS5      e0 nU HN  n[        U[        5      (       d  M  [
+        US5      nU(       d  M/  UR
+                  S 5      (       d  MG  XBUS   '   MP  
+   U(       d  [         S	S5      eU$ )
+NzDhttps://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotesr?   r=   u#   TPEx ?瘥銵??澆?銝泵r1   r"   r    rL   u#   TPEx ?鞈?瘝????交?) rV   rh   r?   r$   r?   r?   r[   )rP   rS   ?resultr?   ?normalizeds        r.   ?tpex_alternate_closesr?   ?   s?    ?NC???#D??? ? ??=筧?B?B?
+F???????&??4?汲?4?4?5??)?*? ? ??H??M?M?Mr0   c                 ?  ? [         R                  " [        [         SS95      5      n U R	                  5       S:  aN  U R
+                  S:?  d   U R
+                  S:X  a.  U R                  S:?  a  U R                  5       R                  5       $ S $ )Nr?   ??hours?   ?   ?   )	r   r_   r	   r   ?weekday?hour?minuter    ?isoformat)r_   s    r.   ?expected_exchange_session_dayr?   ?   se    ???災?0?1?2C?(吝︴β?δ????????耔V?胂^莨e娙e胍i罜i???????!?u苕u?ur0   c                 ?   ? S n [        SSU 5      $ )Nc                 鼭	  ^
+^^? 0 n / n[         R                  5        Hn  u  m
+n [        U5      n[         U[        5      (       d
+  [
+        S5      eU H6  n[         U[        5      (       d  M  [        UT
+5      nU(       d  M/  XPUS   '   M8  
+   Mp  
+   [        5       mT(       Ga7  [        S U R                  5        5       SS 9n U T:  al   [        ST4S	U4S
+ j5      nUR                  5        HD  u  p R                  U	5      n
+U
+(       a#  US
+   U
+R                  S
+5      =(       d    S:?  d  M@  X@U	'   MF  
+   [        S U R                  5        5       SS 9n
+U
+T:  a?   [        ST4S	[         5      nUR                  5        HY  u  p R                  U	5      n
+U
+(       a8  UR                  S
+5      =(       d    SU
+R                  S
+5      =(       d    S:?  d  MU  X@U	'   M[  
+   ["        R                  5        GH.  u  m
+n [        U5      n[         U[        5      (       d
+  [
+        S5      eU H?  n[        UR                  S5      =(       d    UR                  S5      =(       d    S5      R%                  5       n	[        UR                  S5      =(       dJ    UR                  S5      =(       d2    UR                  S5      =(       d    UR                  S5      =(       d    S5      R%                  5       n['        U	5      (       a   U(       d  M?  X?  d  M?  X
+SS S S S S S S SS.X	'   M?  
+   GM1  
+   U (       d  [
+        SSR)                  U5      -   S5      eS V
+^
+s0 s H&  m
+T
+[        U
+4S  jU R                  5        5       S S 9_M(  
+   nn
+[        5       m[+        T=(       a#    [-        U4S! jUR                  5        5       5      5      n[/        U R                  5       S" S#9[1        U 5      XTU[2        R4                  " [7        [9        S$S%95      5      R;                  S&S'9S(. $ ! [          a.  nUR                  T
+ S[        U5      S S  35         S nAGM'  S nAff = f! [          a+  nUR                  S[        U5      S S
+ -   5         S nAGNJS nAff = f! [          a+  nUR                  S[        U5      S S
+ -   5         S nAGN郿 nAff = f! [          a.  nUR                  T
+ S[        U5      S S
+  35         S nAGM  S nAff = fs  sn
+f ))Nu   ?∠巨銵?皜銝???rL   ?   嚗?   c              3  鏕   #   ? U  H,  oS    S:X  d  M
+  UR                  S5      (       d  M%  US   v ?  M.  
+   g7f)r?   r!   r    N?r[   ??.0?vs     r.   ?<genexpr>?universe.<locals>.loader.<locals>.<genexpr>?   s0   ?  ?j??隨?哷W胐]莍a娖a胕h莍i?╫   ?6?6?6r   )?defaultztwse-rwd潞   c                 ?   >? [        T 5      $ r'   )r?   )?expecteds   r.   ?<lambda>?universe.<locals>.loader.<locals>.<lambda>?   s   ? 釚T耷]釚^r0   r    u   銝??嗆鋆?嚗?   c              3  鏕   #   ? U  H,  oS    S:X  d  M
+  UR                  S5      (       d  M%  US   v ?  M.  
+   g7f)r?   r"   r    Nr?   r?   s     r.   r?   r?   ?   s0   ?  ?g板?頒?T?胑Z莐^夎^胙e莐f????板鑴?   ztpex-altu   銝??嗆鋆?嚗   ?砍?箸鞈??澆??航炊u   ?砍隞??r~   u   ?砍蝪∠迂?CompanyAbbreviationu   ?砍?迂r   r?   u$   ?砍??嚗??∠敺???r?   u   ?砍??嚗'   銝???瑹????⊥???嚗 / rC   r    c              3  鏎   >#   ? U  H,  oS    T:X  d  M
+  UR                  S5      (       d  M%  US   v ?  M.  
+   g7f)r?   r    Nr?   )r?   rn   r?   s     r.   r?   r?     s1   鼞  ?g油???哻T?胑Z莐^夎^胙e莐f???油鑸   ?7?7?7c              3  ?   >#   ? U  H  o=(       a    UT:  v ?  M  
+   g 7fr'   ? )r?   ?d?fresh_hints     r.   r?   r?     s   鼞  ?V癘??=????=癘鑸   ?c                ?   ? U S   $ )NrL   r?   ?r?   s    r.   r?   r?     s    ???r0   ?r\   r?   r?   ?seconds??timespec) r?   ?total?errors?marketDates?expectedSessionDate?isLagging?updatedAt)?MARKETS?itemsrV   rh   r?   r$   r?   r?   rK   ?appendrk   r?   r?   ?valuesrb   r[   r?   ?REGISTRIESrl   r{   ?joinrz   ?any?sortedrG   r   r_   r	   r   r?   )r?   r  rP   rS   r?   rn   rT   ?listed_max?dailyrL   r`   ?otc_maxr?   r?   ?dates?is_laggingr?   r   s                `  @@r.   r^   ?universe.<locals>.loader?   sj  ? ?????"????	
+<?!????!???-?-?#?D?E?E??%??0?0??'?汲?4?災????+?  ? +? /?0????j肖破屈??j苫u?v??$? H? ?汴?6??^?_?)免…危???"?,??"?﹃軏搽庵粵這?K??L?,?? %2? ?g沙烘和是?g茀r?s???!? H? ?汴?6??R?S?)免…危???"?,??"囪﹁肖??<??????耛V耔V?W?,?? %2? &?+?+?-?
+H?!????!???-?-廊?_?`?`???6?`???笀Y?Z?`胣`?a?g?g?i??6?   T???笀W?X?   T胐_莍c娖c胏r罡s?   T苡z莇~庪~?  @M?  xN?   T?  RT?  U?  [?  [?  ]?$??????)?3?胇_?(?粱?耷Y?)??e?(g???  ? .? ??E???耏Y笒Z?Z胐_?`?`?0?2?0?? ?g狄痂姓殃?g茀t?u?u?0? 	? 2?0?2????V山?V優舉繼?V?V?W?? ?????I?J偈X胑_紖`? ?&寒微淺??胈[埌\笓]?^?h?h茺{?h?|?~? 	~欚] ? 
+<??????拴?亭?蚓汪??:?;?;
+< !? H??9?筠?????F?G?GH !? H??9?筠?????F?G?GH ? 
+H???????睪?聖??陡?F?G?G
+H2s?   ｘP?
+P?AQ
+ ?Q
+ ?A4R ?R ?DR;?R;?-S6?
+Q?"Q?Q?
+R ? Q;?R ?
+R8? R3?R8?
+S3?"S.?S3?universeiX  ?rb   ?r^   s    r.   r  r  ?   s    ?<~礣 ???*?*r0   c           
+     ?  ^? U R                  SS5      nS[        USS.5      -   n[        USS 9n[         U[        5      (       a-  [
+        UR
+                  SS5      5      R                  5       S	:w  a  [        S
+S
+5      eUR
+                  S/ 5       Vs/ s H  n[        U5      PM  
+   snmU4S
+ jnU" S5      U" S5      U" S5      U" S5      4u  pgp b  Uc  [        SS5      e/ n
+UR
+                  S/ 5       H?  n
+[         U
+[        5      (       a  [        Xg5      [        U
+5      :?  a  M2  [        X?   5      n[        X?   5      n
+U(       d  MU  U
+(       d  M^  X?:  d  Me  Ub  U[        U
+5      :  a
+  [        X?   5      OS nU	b  U	[        U
+5      :  a
+  [        X?   5      OS nU
+R                  X溰b  X?
+  S:?  a
+  X濧-
+  -
+  S-  OS X柪  [!        US-
+  S5      OS SSS. 5        M?  
+   U
+(       d  [        SS
+5      e[#        U
+S S9S   $ s  snf ) Nrg   r   z3https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?rH   )r    r?   r?   r=   r?   r?   u,   TWSE ???鈭斗??亦敺??芸撣C   r?   c                豃   >^ ? [        U 4S j[        T5       5       S 5      $ )Nc              3  ?   >#   ? U  H  u  pTU;   d  M
+  Uv ?  M  
+   g 7fr'   r?   )r?   ?ir?   ?terms      r.   r?   ?twse_recent_index_from_rwd.<locals>.col.<locals>.<genexpr>(  s   鼞  ?G?6??????6╫   ??)?nextr?   )r"  r?   s   `r.   r?   ?twse_recent_index_from_rwd.<locals>.col'  s   ? ??G丸肖?6?G??M?Mr0   ?   ?交??   ?潸???甈?寞??跳   瞍脰?暺u   ?漱??u   TWSE ?甈??澆?霈r1   rS   r   r?   g    rr   u!   TWSE FMTQIK ??鈭斗??亦敺?   ) ?levelr?   ?pctr    ?turnoverHundredMillionr?   r?   u'   TWSE FMTQIK 瘝???鈭斗??亥??                ?   ? U S   $ )Nr    r?   )r?   s    r.   r?   ?twse_recent_index_from_rwd.<locals>.<lambda>7  s    ?▎r0   r  ?)rA   r   rV   rh   r?   rk   r[   r?   r$   r?   r?   r?   rG   rx   ro   r  ?roundr  )r?   r?   rP   rS   ?fieldr?   ?date_i?index_i?change_i?turn_i?rowsr?   r?   ra   r?   ?turnr?   s                   @r.   ?twse_recent_index_from_rwdr8     s?  ? ???#G?=履羾W胉i圁j?k?kC???#D??? ? 七??????;?<?B?B?D駱?J??F龍?K?K?8廈寄稚駭?I?J?I????&?I?JF?N?(?β??T?U埐Y胈h紓i屖m茇|胲}?}?$F??????Y胈]?^?^?
+D???"????#?#山??:劍?膀?D糝??!??每呶?9??????0?<???笓R??$胠\?+?7睢?龍?臺??!耇U???8?D??耷V??*??.胐`?圂Y媧?群???E胙c?<籿]?_? 
+`? #? ?J??O?O???1?2??6?6╟# Ks   ?H c                 ?   ? S n [        SSU 5      $ )Nc            
+     譒
+  ^? S S 0 / / S.n SSSS.n0 n[        SS 9 nUR                  5        VVs0 s H  u  pEUR                  [        USS	9U_M  
+   nnn[	        U5       H<  n Xg   n U R
+                  5       n[
+        U[        5      (       d
+  [        S
+5      eX'   M>  
+   S S S 5        UR                  S/ 5       GH?  n
+[
+        U
+[        5      (       d  M  [        U
+R                  S5      =(       d    U
+R                  S5      =(       d    S5      R                  5       n
+U
+S;  a  Ml  [        U
+R                  S5      5      nUb  US::  a  M?  [        U
+R                  S5      5      n
+[        U
+R                  S5      =(       d    U
+R                  S5      =(       d    S5      R                  5       nU
+b{  SU;   d  SU;   d  SU;   a
+  [!        U
+5      * n
+O\SU;   d  SU;   d  SU;   a  [!        U
+5      n
+O>[        U
+R                  S5      5      R                  5       R#                  S5      (       d  S n
+[%        U
+R                  S5      5      nX炄
+b  X?
+  S:?  a
+  X鄈
+-
+  -
+  S
+-  OS US S!S".U S'   U S#   R                  S$5          O
+   UR                  S%/ 5       V
+s/ s H  n
+[
+        U
+[        5      (       d  M  U
+PM  
+   nn
+['        U5       H?  n
+[%        U
+R                  S&5      5      nU S   (       a
+  X盬   S'   :w  a  M4  [        U
+R                  S(5      5      nUc  MS  US:?  d  M[  [)        US)-
+  S*5      U S+'   X盬,'   U S#   R                  S-5          O
+   UR                  S./ 5       H?  n
+[
+        U
+[        5      (       d  M  [        U
+R                  S/5      =(       d    S5      R                  5       n[+        U5      (       d  M]  [        U
+R                  S05      5      nUc  M|  US:?  d  M?  U[%        U
+R                  S&5      5      S1S2.U S3   U'   M?  
+   U S3   (       a  U S#   R                  S45        [-        5       mT(       a?  U S   (       a!  U S   R                  S'5      =(       d    ST:  a?   [/        S5T4S6U4S7 j5      nU S   (       a$  US'   U S   R                  S'5      =(       d    S:?  a\  UR                  5        VVs0 s H  u  nnUS+:w  d  M  UU_M  
+   snnU S'   US+   b  US+   U S+'   US'   U S,'   U S#   R                  S85        U $ U $ s  snnf ! [          a2  n	U S
+   R                  US-   [        U	5      S S
+ -   5         S n	A	GM?  S n	A	ff = f! , (       d  f       GN? fs  sn
+f s  snnf ! [          a.  nU S
+   R                  S9[        U5      S S: -   5         S nAU $ S nAff = f);N)r?   r,  ?valuation?sourcesr  z6https://openapi.twse.com.tw/v1/exchangeReport/MI_INDEXz4https://openapi.twse.com.tw/v1/exchangeReport/FMTQIKz8https://openapi.twse.com.tw/v1/exchangeReport/BWIBBU_ALL)r?   ?turnover?pers   ??max_workers?   r=   u   銝????澆?r  r?   r?   r?   u   ?u   ?/?梢?r   )r(  u/   ?潸???甈?寞????箇???)u   ?嗥?r   r)  u   瞍脰?r?   rg   rf   u   頝e   rd   u   瞍?re   rg   rf   rd   r'  u#   TWSE 摰????文?鞈?r?   )r*  r?   r+  r    r?   r?   r<  z
+TWSE MI_INDEXr=  r?   r    ?TradeValuei 斠rr   r,  ?turnoverDatez
+TWSE FMTQIKr>  r}   ?PEratiou#   TWSE 摰?祉?瘥??亥???)r>  r    r?   r;  zTWSE BWIBBU_ALLztwse-index-rwdr?   c                 ?   >? [        T 5      $ r'   )r8  )?todays   r.   r?   ?market_summary.<locals>.loader.<locals>.<lambda>w  s   ? 酏[胐a酏br0   u   TWSE FMTQIK ???亥??   ????嗆鋆?嚗B   )r   r  ?submitrV   r   r?   rh   r?   rN   rK   r  rk   r[   r?   rl   ro   rm   r?   rx   ?reversedr0  r{   r?   rb   )r?   ?urls?responses?poolr\   rP   ?jobs?taskrS   ?errorr?   r?   r*  ?mover?   r?   ?turnoversra   rL   ?val?fresh?kr?   rT   rF  s                           @r.   r^   ?market_summary.<locals>.loader:  s=  ? ???!灸睬?@?? N?N?L?
+?? ??杗?.?傛U脢[垼[偓]?^涍]縵駢?每??<筧?A垼]?^?$?*????L?????%挑?1?1?籺X?Y?Y?)? +? /? ?????-???(?(???(?P每涊咒?I?J?P?Q?W?W?Y??m?m峱w??????/?0????咆??.?/??(?H每涊咒衽?B?H駭?I?O?O?Q?????????睥???嚎??汽Κ託粱設??磺??5?6?<?<?>?I?I紃_?`?`臿l胉g??????,?-??<?H夃胠Y汻????-??3胙c??L胑o??? 
+???$?$?5?? .? %.冶﹐?筮?A?[?A嚼羾S偈Y脘Z?A??[??&???????)???????A?A???+?,?? 杗出?8?腥?J??M??/?0?,?&??!?(?(??7?? '? ????*???(?(???*??+?1?1?3??????&?'?????6????耇W?笄Y?]?-_??#?)? +? ????1?8?8?J?K?+?-?????狄訖妯?A?A??I?O耏X?X?	
+T??.罕?5軏?b?c??????????N?N?V?\胈\?]?9徬密尋?c清咎汨秀靛紃b唎bΠ㏎專?c???5?6?B?>?W?X??7?8?4訓屈??.???%?,?,?J?K? ??╫y _欚 !? L???$?+?+每?呱?粳?鞘駢?J?J?K?KL /?.< \╫0 %d欚
+ ? 
+T?? ?'?'?E攘?廬鴣?R?S?S??
+T?   ?U	?T?U	?4T
+?U	?U?U?AU& ?
+U ? U ?1U& ?U	?
+U ?&U ? U	?U ?U	?
+U ?U& ?
+V?#V?Vzmarket-summaryi?  r  r  s    r.   ?market_summaryrV  9  s    ?F攓 ?"??0?0r0   c           
+     鶈  ^
+? [         R                  " 5       [        US-   S9-
+  R                   5       nSXS.nU(       a  X$S'   S[	        U5      -   n[
+        US S9n[
+        U[        5      (       a$  [
+        UR                  S	5      [        5      (       d?  [        [
+        U[        5      (       a  [        UR                  S
+S
+5      5      5      eS5      eUR                  S
+5      S;  aP  UR                  S
+5      S:w  a;  [        [        UR                  S
+5      =(       d    UR                  S
+5      5      5      e/ n US	    H?  m
+[        T
+R                  S5      5      nU
+4S jS 5       u  p墀(       d  M5  [        S X? 5       5      (       d  MP  U
+[        X?      s=::  a  [        X?      s=::  a  U
+::  d  Mx  O  M|  U R!                  X俗[#        T
+R                  S5      5      S.5        M?  
+   U $ )NrA  )?days?TaiwanStockPrice)?dataset?data_id?start_date?tokenz)https://api.finmindtrade.com/api/v4/data??   r=   rS   ?msgu   FinMind ???∟??   FinMind ?澆??航炊r*   )N橛   ?successr    c              3  轏   >#   ? U  H  n[        TR                  U5      5      v ?  M!  
+   g 7fr'   )ro   r[   )r?   rT  r?   s     r.   r?   ?finmind_candles.<locals>.<genexpr>?  s!   鼞  ?J?I???????I鑸   ?*)r?   r?   ?minr?   c              3  譑   #   ? U  H  oS L=(       a    US:?  v ?  M  
+   g 7f?Nr   r?   r?   s     r.   r?   rc  ?  ?   ?  ?@烹??,?「?,烹╫   ??Trading_Volume?rX   r?   r?   r?   r?   r?   )r    rF  r   r?   r   rV   rh   r?   r[   r?   r$   rk   rx   ?allrd  r?   r  ro   )rL   rX  r]  ?start?params?urirS   r6  r   ?o?h?l?cr?   s                @r.   ?finmind_candlesrs  ?  s?  ? ?????3?3?>?>?@E?*辱?OF???5???I?IC???&D??!?!?蚤廈寄禽?D攔?K?K??耷Y倕_脟`埌`??D?E?F?}?}胦|?}?}?
+????,?????險?M???A系矩官??A?B?C?C?
+D??????#??J?I?J??????@郝?張?@?@?@靛??帾c偍Y胈[紓^帾c胕c脘c唎c??郝?&吟「?=?>???A? 
+B? ? Kr0   c           
+     蹪  ? S[        SUS US S3U S.5      -   n[        U5      n/ nUR                  S 5      =(       d    /  H?  n[         U[        5      (       a  [
+        U5      S:  a  M)  [
+        US	   5      n [        US
+   5      n[        US
+   5      n	[        US   5      n
+[        US
+   5      n
+[        US   5      nU (       d  M?  [        S X? 5       5      (       d  M?  U
+[        X?      s=::  a  [        X?      s=::  a  U	::  d  M?  O  M?  UR                  XxX嘯.5        M?  
+   U$ )Nz6https://www.twse.com.tw/rwd/zh/afterTrading/STOCK_DAY?rH   rq   rt   ?01)r?   r    ?stockNorS   ?   r   rs   ?   r?   ?   r?   c              3  譑   #   ? U  H  oS L=(       a    US:?  v ?  M  
+   g 7frf  r?   ?r?   r?   s     r.   r?   ?twse_month.<locals>.<genexpr>?  rg  rh  rj  )r   rV   r[   rh   r?   rG   rx   ro   rk  rd  r?   r  )
+rL   ?year?monthrn  rS   r6  ?itemr   ro  rp  rq  rr  r?   s
+                r.   ?twse_monthr  ?  s   ?B嚴???牠蚓沍??;駱?PL? FM? 
+MC??D?
+D?????!?'?'?????%?%?汽?討????????︱??訊?崢?秀?鞘?糙?義偓T耷Y胈[埇\紝]偤d胗i芔k孬l羖m胙`????@郝?張?@?@?@靛??帾]偋U胘W紑Z帾]胐]脘]唎]??蚊??V?W? (? Kr0   c                騔  ^ ^
+? [         R                  " 5       m
+/ n/ nU U
+4S jn[        SS9 n[         U5       Vs0 s H  oeR	                  XF5      U_M  
+   n n[
+        U 5       H"  nUR
+                  UR                  5       5        M$  
+   S S S 5        X#4$ s  snf ! [          a(  n	UR                  [        U	5      S S 5         S n	A	Mc  S n	A	ff = f! , (       d  f       X#4$ = f)Nc                 颾   >^^? TR                   S-  TR                  -   S-
+  U -
+  n[        US5      u  mm[         STTTS-   4U S:X  a  SOSUUU4S  j5      $ )NrA  r?   z
+twse-monthr   i  i:	 c                 ?   >? [        T TTS-   5      $ )Nr?   )r  )rL   rw   ?ys   r.   r?   ?twse_history.<locals>.fetch_month.<locals>.<lambda>?  s   ? ?災????4r0   )r}  r~  ?divmodrb   )?backra   rw   r?  rL   r_   s     @@r.   ?fetch_month?twse_history.<locals>.fetch_month?  s\   ? ??????'??+牡?2??? ??????汨??/??????4?6? 	6r0   rx  r?  r?   )
+r    rF  r   ?rangerH  r   ?extendr?   rK   r  rk   )
+rL   ?months?outputsr  r?  rL  r!  ?futures?futurerT   r_   s
+   `         @r.   ?twse_historyr?  ?  s?   ? ????C?G?F?6? 
+??*牡?>肆??G?蚊???-災?/???G?"??+????????0? ,? 
++? ??╟	 H欚 ?>????討?????>?>>	 
++?*? ??F   ?C
+?B?C
+?B?C
+?C
+?
+C
+ ?C ?C
+?C
+ ?C
+?
+C c                鯞   ^ ^^^? [        T 5      (       d  [        SS5      eSSSSS S.nTU;  a  [        S	S5      eUT   mS
+T T[        T5      4nU UUU4S
+ jn[         USU5      $ )
+Nu   ?∠巨隞???澆?銝迤蝣粹?  rA  ?   幨   樿   ?  ??5D?1M?3M?6M?1Yu   銝?渡???蝭??candlesc            
+     鞷  >? / n / nS n[        U	4S j[        5       S    5       S 5      nU(       aN  US   S:X  aE  [        T	[         S[	        ST
+S -   S-  5      5      5      u  pU R
+                  US S	 5        U(       a  S
+nU(       d,   [
+        T	T
+T
+=(       d    [        5      n[        U5      S	:?  a  S
+nU(       d  T	/ S U SS.$ U Vs0 s H  ofS   U_M
+  
+   n n[        U R                  5       S S9nUSSSSSS.T   * S  nT	X U(       a
+  US   S   S.$ S S.$ ! [          a*  nU R                  S[        U5      S S
+ -   5         S nAN nAff = fs  snf )Nc              3  ?   >#   ? U  H  oS    T:X  d  M
+  Uv ?  M  
+   g7f)rL   Nr?   )r?   r?   rL   s     r.   r?   ?candles.<locals>.loader.<locals>.<genexpr>?  s   鼞  ?Q?;??頓?P?;鑴$  r?   r?   r!   r?   r?   ?   ?   rr   u   TWSE 摰甇瑕??K?   FinMind ?交?鈭斗風?猙
+   FinMind嚗?   uW   ?⊥???甇瑕 K 蝺?銝?甇瑕鞈??航?閬?FinMind ??摮?甈???rL   r?  r?   r  r,   rX   c                ?   ? U S   $ ?NrX   r?   r  s    r.   r?   ?candles.<locals>.loader.<locals>.<lambda>?  s    軒?烹r0   r  r?   ?   噷   ?   ?  r?  r/  )rL   r?  r?   r  ?asOf)r%  r  r?  rd  r?   r?  rs  r   rG   rK   r  rk   r  r  )
+?issuesr?   r?   ?market_item?problemsrT   ?r?unique?orderedrL   rX  r]  ?windows
+            r.   r^   ?candles.<locals>.loader?  st  ? ????????Q巳ㄋ??;?Q耏W?X????0蚜?<?+求?軔?筠?黔???O?P?Q??????'??8??
+;?(?系託?K幟?L?????#?6? ???償?w?y? 
+y?-?.▔???」??.????????@????????F償?N?O?P?Q??償?5??*?A? 	A???A? 	A欚 ? 
+;???昤?侮蚤訕沔?9?:?:
+;
+ /s   ?+D ?E?
+E	? E?E	i   )r{   r$   rz   rb   ) rL   r?  r]  ?spansr\   r^   rX  s    ```   @r.   r?  r?  ?  sv   ? ?????I??O?O??祿?AE?
+???F??L?L???D?????.C?A? A? ??$?$r0   r?   r?   c                 鯗   ? [         R                  " [        5      n U R                  S-  U R                  -   nX R
+                  5       S:  =(       a    SUs=:*  =(       a    S:*  4$ s  4$ )N?   r?   i  i*  )r   r_   ?TAIPEI_TZr?   r?   r?   )r_   ?minss     r.   ?market_clockr?  ?  sU    ????!C????????%D??????!?8汽?8?8訕?8?8?8?8?8?8r0   c                 鏒  ^ ^^? [        [        R                  T 5      5      m S[         T 5      s=::  a  S::  a  O  O[	        S T  5       5      (       d  [
+        SS5      e[
+        5       u  mn/ T TR                  5       U(       d  SOS SS	S
+.mU(       d  0 TES
+S0E$ UU U4S
+ jn[        S[        T 5      4SU5      $ )Nr?   rA  c              3  ?   #   ? U  H  n[        U5      v ?  M  
+   g 7fr'   )r{   )r?   rr  s     r.   r?   ?intraday_quotes.<locals>.<genexpr>?  s   ?  ?H?硿施軒烊汪?鑸   ?u,   ??湔?甈?1嚚?2 瑼??蟡其誨??  ?market_closed?unavailableu*   TWSE MIS ?支葉????霅??r?   )?quotes?requested?checkedAtr*   r?   ?pollIntervalSecondsr,   u6   ?像?乩??砌漱??畾蛛?雿輻摰?文?鞈?c                 豶  >?  [        5       S    V s0 s H  o S   U _M
+  
+   nn T Vs/ s H  o"U;   d  M
+  X   S   S:X  a  SOSU-   S -   PM!  
+   nnU(       d  0 T
+ESS	0E$ S
+[        S
+R                  U5      SS
+S.5      -   n[         USS9n/ nUR	                  S5      =(       d    /  GH?  n [
+        U R	                  S5      =(       d    S5      nUT;  a  M/   [        R                  " [
+        U R	                  S5      5      S-   [
+        U R	                  S5      5      -   S5      R                  [        S9n	TU	-
+  R                  5       n
+[        U R	                  S5      5      [        U R	                  S5      5      p汭
+b  U
+S::  d  U
+S:  d  U
+S:?  a  M?  UR                  XU(       a
+  US:?  a  X?
+  OS [        U R	                  S5      5      [        U R	                  S5      5      [        U R	                  S 5      5      U	R                  5       U	R!                  5       R                  5       S!S"[#        U
+5      S#.5        GM?  
+   0 T
+EXf(       a  S"OS$U(       a  S%OS&S'.E$ s  sn f s  snf ! [        [        4  a     GM?  f = f! [$        [&        [(        [        4  a
+    0 T
+ESS(0Es $ f = f))Nr?   rL   r?   r"   ?otc_?tse_z.twr,   u   瘝?蝚血?璇辣?蟡肛3https://mis.twse.com.tw/stock/api/getStockInfo.jsp??|?1?0)?ex_chrH   ?delay?   r=   ?msgArrayrr  r   r   r?   ?tz%Y%m%d %H:%M:%S)?tzinfo?zr?  r   i?憖   ro  rp  rq  u   TWSE MIS ?支葉?intraday_reference)rL   r?   ?prevCloser?   r?   r?   r?   r?  r    r?   r?   ?ageSecondsr?  u   ?支葉???6   ?∟雲憭??鈭方???靽?摰?文??寞)r?  r*   r,   u3   ?支葉靘??思??舐嚗????寧敺???r  r   r  rV   r[   rk   r   ?strptimerA   r?  rN   ?TypeError?total_secondsro   r  r?   r    r0  r$   ?OSError?KeyError)r?   ?lookuprr  ?channelsrP   r?   r?   ?rawrL   ?dt?agera   ?prev?base?codesr_   s                r.   r^   ?intraday_quotes.<locals>.loader?  s?  ? ? 	^?4侯釗?@?A?@???@?A?&?7?&肖?? \??汴?6??B??耎S?S胘[?[?&? 
+? 7??I??I??H?I?I?G??????+訕??UH? KI? I? ?灸?1?????/?5??5????????-??.???$???!?*?*?究眨定酒咽?<群?B麓???耇T?笊V?V?<?>?E鉚屄經?W? ? ?.?.?0??!??????/?訕慌崢祿許?B??汨Η???群靦語??????;?默????*??????8?駢縵攏笅S?)??????7?????)囪﹁ㄊ?:?:?<粀_?>岢耔W玓?Z? [? 6?}? }徟V?L胐i?=?3笁{?}? 
+}╟9 B╟7欚 #儿?.? ?? ?人柙?9? 	^?]?]?\?]?]?	^^   ?I; ?I?I; ?I?I?I; ?A6I; ?AI#?D%I; ?
+I; ?I8?I; ?I8?I; ?"J ?J ?intraday)
+r?   r?   ?fromkeysrG   rk  r$   r?  r?   rb   ?tuple)r?  ?is_sessionr^   r?  r_   s   `  @@r.   ?intraday_quotesr?  ?  s?   ? ?????%?&E???? ? ??H??H?H?H??F??L?L?"C???????7窟?B胂]?_D? ?\??\??[?\?\?!^巆 ??,灸??9?9r0   c                 ?  ? [         (       d  [        SS5      eU (       a  [        U 5      S:?  a  [        SS5      e [         S[	        S U 05      -   SS	9nUR
+                  S
+5      [         :w  ds  [
+        UR
+                  S5      5      R                  5       S
+:w  dG  UR
+                  S5      S;  d2  [        UR
+                  SS5      5      [        R                  " 5       ::  a  [        SS5      eU$ ! [          a
+    [        S
+S5      ef = f)Nu#   隡箸??冽閮剖? GOOGLE_CLIENT_IDrC   ?    u    隢?雿輻 Google 撣唾??餃?  z(https://oauth2.googleapis.com/tokeninfo??id_tokenr?  r=   u4   Google 頨怠?撽?憭望??暹?嚗???餃?aud?email_verified?true?iss)zaccounts.google.comzhttps://accounts.google.com?expr   u   Google ???⊥??歇??)
+r   r$   rG   rV   r   r[   rk   ?lowerri   rX   )r]  ?infos     r.   ?verify_google_id_tokenr?    s?    ????=群?C?C????%??:睜?@?@?U??D籍耎\胣c耇d笉e?e苨q?r?? 	
+?????+?+?
+?%?&?'?-?-?/??9??????T?T?
+????????-??9??????K欚 ? U??N羾S?T?T?U
+   ?C- ?Dc           
+     ?   ? [         (       d  [        SS5      e[        R                  R	                  SS5      R
+                  5       n[        R                  " SU5      (       d  [        SS 5      e[        R                  " SS	U 0/S
+./S
+S	U0/0SS
+S.S.SS9R                  S5      nS n[        S5       GHO  nSU S3n[        XcSS
+[         S.S9n  [        XuS:X  a  SOSS9 n[        R                  " UR                  S5      R!                  S5      5      n	S S S 5        W	R	                  S/ 5      n
+U
+(       a%  U
+S   R	                  S0 5      R	                  S
+/ 5      O/ n
+S R#                  S! U
+ 5       5      R
+                  5       nU(       d  [        S"S#5      e[        R$                  " S$S%U[        R&                  S&9R
+                  5       n[        R                  " U5      n
+[)        U
+[*        5      (       d  [        S'S#5      eU
+s  $ 
+   U=(       d    [        S7S#5      e! , (       d  f       GN
+= f! [,          a?  n [        R                  " UR                  S(5      R!                  SS)5      5      R	                  S*0 5      R	                  S+S,5      nO! [.        [0        [2        4  a    S,n Of = f[        S-UR4                   S.[7        U5      S S/  3UR4                  S0:X  a  S0OS#5      nUR4                  S1;   a#  US:X  a  [8        R:                  " S25         S nAGMf  UeS nAf[<        [>        [@        RB                  [D        4  a/    [        S3S45      nUS:X  a  [8        R:                  " S55         GM?  Ue[.        [F        4  a
+    [        S6S#5      ef = f)8Nu!   隡箸??冽閮剖? GEMINI_API_KEYrC   ?GEMINI_MODELzgemini-3.8-flashzgemini-[a-z0-9.\-]+u   GEMINI_MODEL ?澆??航炊濊  ?user?text)?role?partsr?  g      ?r:   )?temperature?responseMimeType)?contents?systemInstruction?generationConfigF)?ensure_asciir@   rr   z8https://generativelanguage.googleapis.com/v1beta/models/z:generateContent?POST)?Content-Typezx-goog-api-key)rS   ?methodr<   r   ?   r?   r=   i? ?candidates?content?
+c               3  轏   #   ? U  H   n[        UR                  S S5      5      v ?  M"  
+   g7f)r?  r   N)rk   r[   r{  s     r.   r?   ?ask_gemini_json.<locals>.<genexpr>7  s#   ?  ?E滾??余‧???4?5?5滾鑸   ?*u*   AI ?芸??喳摰對?隢葬撠????1   z^```(?:json)?\s*|\s*```$r   )?flagsu!   AI ??澆?銝 JSON ?拐辣i   rA   rO  r,   u   API ??隢?zGemini HTTP r?   撉   擳  )r
+  r?  r1   rC   澮  g      ?uA   Gemini API ????暹?嚗??岫??典???敹怎?璅∪?r  r?   u*   Gemini ?銝?? JSON嚗??岫u   Gemini ??憭望?)$r   r$   ?os?environr[   rl   ru   rv   rH   ?dumps?encoder?  r   r   rI   rE   rJ   r  r?   ?Irh   r?   r   rN   r?  ?AttributeErrorrL   rk   rX   ?sleeprM   r   ?socketr>   r?  ?UnicodeError)?prompt?system_prompt?model?body?last_error?attemptrP   ?requestr?   rS   r  r?  r  r?   rT   ?details                   r.   ?ask_gemini_jsonr  #  s)   ????;祿?A?A???<?=?C?C?EE?
+???.??6?6??3訕?9?9????睢???K?L?M?3逆窟?K?L?M?=耇c?d?f? $)?*? +1???? 	? J?????H??羍_?`?????-憂?BO? P??	N??睪????G???????:?A?A??J?K?? H??????3滀Q?%?%??3?7?7???C胇Y??E靴?E?E?K?K?M???L?R?R??8?經姈柧仈?R?X?X?Z???(?千?+?+??C錕?H?H?? 璻 
+?=??7??=?=? H?G ? 		?
+,???佝；?Ι?7?7???J?K?O?O羾W胠Z?[?_?_胜i芔|?}?鸂???9? 
+,?+??
+,"?????嘯?蒜???N?O?P胑Z莐_夎_胊d紏d垸U芔m?n??.?.?睪??????????????@? 	?"?f臿k?l????????????)? 	N??H??M?M?	N^   ?H-?5H?C,H-?
+H*	?H-?
+N
+?AJ?L?J( ?L?J( ?A)L?L?AN
+?N
+c                  蹪   ^ ? \ rS rSrU 4S jrS rS rS r S rU 4S  jr	S r
+S	r
+U =r$ )
+?HandleriS  c                 豃   >? [         TU ]  " US[        [        5      0UD6  g )N?directory)r(   r)   rk   ?BASE)r+   ?a?kwr-   s      r.   r)   ?Handler.__init__T  s   ? ?
+????7山?ㄊ?7蚪?7r0   c                  鎩   ? [        U R                  5       < SX-  R                  S5      S   < 3SS9  g )Nz - ??r   T)?flush)?print?address_string?split)r+   ?format?argss      r.   ?log_message?Handler.log_messageW  s-    ?
+??.?.?0???G?G??L?O?P胠\?]r0   c                ?   ? U R                   R                  SS5      R                  S5      nU[        ;   aI  U R	                  SU5        U R	                  SS5        U R	                  SS 5        U R	                  SS	5        g g )
+N?Originr   ?/zAccess-Control-Allow-Origin?VaryzAccess-Control-Allow-MethodszGET, POST, OPTIONSzAccess-Control-Allow-HeaderszContent-Type, Authorization)r<   r[   ?rstripr   ?send_header)r+   ?origins     r.   ?_cors?Handler._cors[  su    ????!?!???.?5?5軏?:???$????:睢?C????.????;?Q?R????;?Z?[? %r0   c                ?   ? U R                   R                  SS5      R                  S5      [        ;   nU R	                  U(       a  SOS5        U R
+                  5         U R
+                  SS 5        U R                  5         g )Nr2  r   r3  樻   ?  ?Content-Lengthr?  )r<   r[   r5  r   ?send_responser8  r6  ?end_headers)r+   ?alloweds     r.   ?do_OPTIONS?Handler.do_OPTIONSc  s`    ????"?"?步?/?6?6酒?;??N??????究?3????????)??.????r0   c                ?  ? [         R                  " USSS9R                  S5      nU R                   U5        U R	                  5         U R
+                  SS5        U R
+                  S S5        U R
+                  S	S
+5        U R
+                  S
+[
+        [        U5      5      5        U R                  5         U R                  R                  U5        g )NF)r   ?:)r  ?separatorsr@   r  zapplication/json; charset=utf-8z
+Cache-Controlzno-storezX-Content-Type-Options?nosniffr=  )
+rH   r  r  r>  r8  r6  rk   rG   r?  ?wfile?write)r+   rL   r?   rS   s       r.   ?json_reply?Handler.json_replyj  s?    ?????M?T?T耷\?]?????? ?????????J?K??????5????1??<????)?柚?勇??9???????????r0   c                ?
+  >? [        U R                  5      nUR                  S:X  a?  [        UR                  5      nUR	                  S5      =(       d    S/S   R
+                  S5       Vs/ s H)  o3R
+                  5       (       d  M  UR
+                  5       PM+  
+   nnU R                  S[        U5      5      $ UR                  S:X  a  U R                  S[        5       5      $ UR                  S
+:X  Ga5   [        5       n [        5       R	                  S5      =(       d    0 nU S
+    V	V
+s0 s HJ  n	S  H@  o咎   U
+:X  d  M
+  X命	                  S5      U	R	                  S5      U	R	                  S5      S._MB  
+   ML  
+   n
+n	n
+U R                  SU S   U R	                  S5      U R	                  S5      UR	                  S5      UR	                  S5      UR	                  S5      S.X愛	                  S/ 5      [        R                   " [#        [%        SS95      5      R'                  SS9S. 5      $ UR                  S :X  a6  U R                  SS!S"[        R                   " 5       R'                  SS9S#.5      $ UR                  S$:X  a?   [        UR                  5      R	                  S%5      S&/:X  a`  [(           [*        R	                  S'5      n
+U
+(       a5  [,        R,                  " 5       U
+S   -
+  S(:?  a  [*        R/                  S'S 5        S S S 5        U R                  S[        5       5      $ UR                  S):X  az  [        UR                  5      nUR	                  S5      =(       d    S/S   R
+                  5       n
+UR	                  S*5      =(       d    S+/S   nU R                  S[1        X?      5      $ UR                  S,:X  a   S-U l        [2        TU ]i  5       $ s  snf ! [          a1  nU R                  UR                  S [        U5      05      s S nA$ S nAff = f! [          a1  nU R                  UR                  S [        U5      05      s S nA$ S nAf[          a    U R                  S	S S
+05      s $ f = fs  sn
+n	f ! [          a1  nU R                  UR                  S [        U5      05      s S nA$ S nAf[          a    U R                  S	S S05      s $ f = f! , (       d  f       GN? f! [          a1  nU R                  UR                  S [        U5      05      s S nA$ S nAf[          a'  nU R                  S	S [        U5      05      s S nA$ S nAff = f! [          a1  nU R                  UR                  S [        U5      05      s S nA$ S nAf[          a'  nU R                  S	S [        U5      05      s S nA$ S nAff = f).Nz
+/api/quotesr?  r   r   r   r`  rO  z/api/summaryr1   u   憭抒蝯梯?鞈??思??舐z/api/diagnosticsr?   r?   )?2330?2308rL   r    r?   r?   )r    r?   r?   r	  r
+  r
+  r*  )r    r*  r?   r  r?   r?   r  r  ) r	  r
+  r
+  r?   ?focusStocksr  r?  u   銵?靘?撽??思??舐z
+/api/healthTzTWSE Pro)?ok?backendrX   z
+/api/stocks?refreshr?  r  壉   ?/api/candlesr?  r?  r3  z
+/index.html)r   ?pathr
+   ?queryr[   r,  rl   rI  r?  r$   r*   rk   rV  rK   r  r   r_   r	   r   r?   rY   rZ   rX   ?popr?  r(   ?do_GET)r+   ?parsedr.  rr  r?  rT   rO  r?   r?   r?   rL   ?watches?excr`   r?  r-   s                  r.   rW  ?Handler.do_GETu  s?  ? ?????$??????'??)?-????:?B羨粱錦?F?L?L?Q?_?Q?舺\埇\舺^?Q?_????柯萬?C?D?D?????(????柩?=?>?>? ???,?,?
+X???$?&?*?*??3?9郢??*??4?g?4??胠^垿_胊e垿e? k?君︹狄υ筧瞟鉚髻?N胠[艴_埁_胜h紒i?j?j愊P? ?4? ? g????(??7?0???J?K?&????7?)兌！狄?5粳磨隘??P胈_莣c奊c胏l紌m?n?)??絹黔?J?(??柔惺餚?H?I?J?T?T胣g?T?h?-j? k? k? ????'????牡綁偓Y脢]涍]紝_脢i垼i苫|耇i耇}?~???????'?	
+Q??*?.?.肘?9筧萬?B??!?1??????究?宗?5軔?8?!??6? ? ??斫侯?7?7? ????(??)??$?,??災?0?6?6?8??'?1求???5????柱訊?B?C?C? ?????%???╟_ `鸉?U??????頻妴耇R沇籺T?U?UU ?b牡皋妯粳磧雍偍Y胈_紓`紁a?b?b?f否︵訕?籺d?e?f?f?fg欚 ? 
+G???囫』蚣劍?膀?E?F?F? 
+X???汾?U?V?W?W?
+X ?
+ ?U??????頻妴耇R沇籺T?U?U?P????????O?P?PP ?U??????頻妴耇R沇籺T?U?U?P????????O?P?PP  ?O?O?O ?P ?4Q7 ?Q1?;Q1?B.Q7 ?/S& ?AS? !S& ?U ?
+P?&P?P?P?
+Q.?&Q
+?Q.?!Q.?Q.?Q7 ?
+S?&R-?S?!S?S?
+S# ?S& ?
+U?&T?U?
+U?U
+?U?U?
+V=?&V	?V=?
+V=?V8?V=?V=c                ?	  ? [        U R                  5      nUR                  S:X  Ga4   [        U R                  R	                  SS5      5      nUS:  d  US:?  a  U R
+                  SS S05      $ U R                  R	                  S	S
+5      nUR
+                  S
+5      (       d  U R
+                  SS S
+05      $ [        USS  R                  5       5      n[        UR	                  SS
+5      5      R                  5       nU[        ;  a  U R
+                  SS S05      $ [           [        R                  " 5       nU[        R	                  US5      -
+  S:  a  U R
+                  SS S05      sS S S 5        $ U[        U'   S S S 5        [        R                   " U R"                  R%                  U5      5      n U R	                  SS
+5      U R	                  SS
+5      p'        U[        5      (       aF  ['        U	[        5      (       a1  S[)        U5      s=:  a  S::  a  O  OS[)        U	5      s=:  a  S::  d  O  U R
+                  SS S05      $ U R
+                  SS[+        X?      05      $ UR                  S :w  a  U R
+                  S!S S"05      $  [        U R                  R	                  SS5      5      nUS::  d  US#:?  a  U R
+                  SS S$05      $ [        R                   " U R"                  R%                  U5      5      n [        U R	                  S%S
+5      5      R                  5       n
+[        U R	                  S&S'5      5      nS
+n
+[)        U
+5      S(:?  a  U R
+                  SS S)05      $ U
+(       a
+  [7        X墀
+5      nO
+[9        X?      nU R
+                  SU5      $ ! , (       d  f       GN = f! [,          a1  n
+U R
+                  U
+R.                  S [        U
+5      05      s S n
+A
+$ S n
+A
+f[0        [2        4  a    U R
+                  SS S05      s $ [4          a    U R
+                  SS S05      s $ f = f! [,          a1  n
+U R
+                  U
+R.                  S [        U
+5      05      s S n
+A
+$ S n
+A
+f[4          a'  n
+U R
+                  SS [        U
+5      05      s S n
+A
+$ S n
+A
+ff = f)*Nz/api/ai/generater=  r?  rr   i>  r?  rO  u   AI ?批捆??撘隤巴
+Authorizationr   z Bearer r?  u   隢?雿輻 Google ?餃rw  ?emailr<  u!   AI ???桀????曄恣?r   ?   r
+  u'   AI 隢???餌?嚗?蝔?閰字  ?systemPrompti?  i?  u   AI ?內???澆??航炊r`  r?   u   JSON ?澆??航炊r1   u!   AI 敺垢?潛??芷????航炊rS  i?  u   ?芰蝡舫?r?  u   隢??澆??航炊rL   r?  r?  i   u   Token ?)r   rT  ri   r<   r[   rI  r?   r?  rl   rk   r?  r   ?AI_LOCKrX   ?AI_LAST_CALLrH   rI   ?rfilerE   rh   rG   r  r$   r*   rN   r?  rK   ?candles_no_cacher?  )r+   rX  ?size?credentialr?  r^  r_   r?   r  ?systemrT   rL   r?  r]  ?objs                  r.   ?do_POST?Handler.do_POST?  s?   ?????$?????,?,?
+h?????+?+?<祿?A?B????蚤慈屠錕?耎r粁s?t?t?!?-?-矣筮?A??!?,?,沆?7?7???羾S胘]胣z耷{笄|?|?-甫??盯?B?B?D?E??沖?0?1?7?7?9???1?1????羾W胠{羍|?}?}???????-?-牠蚊?6?6??;?#??究訖?f?g?h? ? +.??'? ? ??卵╴否︵訊?:?;??(??汴軔?9???嚇胘X?Y??!???-?-廁?礬?K?K耔U偍Y胈`紓a悾h胉h焆h茺s啍w苲~茭?  sF?  BF?  sF??????U?V?W?W???沈復頸?S?T?U?U? ????(???????@?A?A?	M??'?'?8??=?>??????髻羑b籸c?d?d????????6?7????-?.?4?4?6????汽?2?3???? ????肄嚇?V?W?W??&託?;???+???????,?,?  ?U??????頻妴耇R沇籺T?U?U?)?d????儡羍b籹c?d?d??g否︵訕?笀e?f?g?g?g" ?Q吶︽軒搬庾???穾P?Q?Q?L吶︽軏矮饅?顓?K?L?LL?   杗N  ?AN  ?A"N  ?N  ?AN?	N  ?	N?CN  ?N  ? AP" ?BP" ?0P" ?
+N ?N  ?
+P?&O?P?'P?P?P?
+R?&Q?R?
+R?R ?R?R)rT  )
+r2   r3   r4   r5   r)   r/  r8  rA  rI  rW  ri  r6   r7   r8   s   @r.   r   r   S  s0   ? ?8?^?\??	?3 鑋)M? )Mr0   r   c                蹪  ? [        U 5      (       a  US;  a  [        SS5      eSSSS SS.n [        XU   U5      nU(       aF  [         U Vs0 s H  oUS	   U_M
+  
+   snR	                  5       S
+ S
+9nXSS
+SSSS.U   * S  SUS   S	   S.$  [
+        X5      $ s  snf ! [
+          a     Nf = f)Nr?  u   隞???????隤尸?  rA  r?  r?  r?  r?  rX   c                ?   ? U S   $ r?  r?   )r?  s    r.   r?   ?candles_no_cache.<locals>.<lambda>?  s    网r0   r  r?   r?  r?  r?  r?  r?  r/  )rL   r?  r?   r?  ) r{   r$   rs  r  r  rK   r?  )rL   r?  r]  r?  r6  r?  s         r.   rd  rd  ?  s?    ????F?F??5軏?:?:??牢??<E?
+??﹐??8?????5??????5?<?<?>哸U?V?郝筮駭胇Z?[胐b?c?d?e?f?  rK?  TX?  Y[?  T\?  ]c?  Td?  e?  
+e? ? ???╟	 6鸉
+? 
+??
+#   ?B ?B?-B ?B ?
+B&?B&?__main__u    
+TWSE Pro 鞈???嚗ttp://rD  r3  u?   鞈?靘?嚗WSE / TPEx / FinMind嚗EJ 撠平?弦?閮剖? TEJ_API_KEY嚗蒂??TEJ_ALLOWED_EMAILS ?批 Google 撣唾????   ?迫嚗trl + C
+)N?   )r   )]?__doc__?__future__r   rH   r
+  ru   ?sysrX   ?threading?tracebackr  ?concurrent.futuresr   r   r   r    r   r	   ?http.serverr
+   r
+   ?pathlibr   ?urllib.parser
+   r   r   ?urllib.requestr   r   ?urllib.errorr   r   ?__file__?resolve?parentr#  r  r[   r   ri   r   r,  rl   r   r   r   r   r?  r   r   ?Lockra  rb  rZ   rY   rF   rD   r  r
+  rK   r$   rV   rb   ro   rx   r{   r?   r?   r?   r?   r?   r  r8  rV  rs  r  r?  r?  r?  r?  r?  r?  r  r   rd  ?tej_integration?_twse_tej_integration?install?globalsr2   r*  ?serve_forever)r?   s   0r.   ?<module>r?     sm  ??? #? <? <? <? <? ?? 8? 8? E? ? 6? 6? +? ,?
+????&?&?	???????A?A嚀?S?
+????????????粵?E?F?G?(吹】吵》?F?  IT?  'U?  '[?  '[?  \_?  '`?  n?  '`??  dk?  dk?  dm??????  '`?  n????????3?9?9?;
+??????0??5?;?;?=??????4軔?9?????A? ?2?????R耔V?W?]?]胣a?b?p?b?莔m宧m莔o?&?&?b?p? ?3????穾T胘X?Y?_?_胜c?d?r?d杗荽o宬o荽q?'?'?d?r? ???? ??
+???	?\
+?B?E?
+? L?H?
+ ??? ?F?	?
+?	?R?攇S?5犤
+?v?>+攌7?H1櫨?
+??%蹩 
+?'?(	?9?.:瀫?.>瀱@M?&? @M攍
+ ? 0? ? ? ? (?
+??	?-牡汲?訊蚌??<?=?	?  
+S?  T?	?? ????,?:?:?<? ╟i n╟ q恒rs$   ?N2?N2?N7?"N7?N<?"N<
