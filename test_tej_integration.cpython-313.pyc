@@ -1,0 +1,72 @@
+?
+    ㎞kq  ?                   闛   ? S SK r S SKJr  S SKr " S S\ R
+                  5      r\ S:X  a  \ R                  " SS 9  gg)?    N)?patchc                   ?   ? \ rS rSrS rS rS rS r S rS  r	S r
+S	r
+g
+)
+?TejIntegrationTests?   c                 鵩   ? U R                  [        R                  " S5      S5        U R                  [        R                  " S5      S5        U R                  [        R                  " S5      S5        g )N?2026-12-08T00:00:00Z?2026-12-08?20261208?1151208)?assertEqual?tej?_date_string??selfs    ?test_tej_integration.py?test_date_string_supports_iso_and_roc?TejIntegrationTests.test_date_string_supports_iso_and_roc   sT    ?????)?)?@?A??P?????)?)??5院?D?????)?)??4追?C?    c                 鵵   ? U R                  [        R                  " S5      S5        U R                  [        R                  " S5      S5        U R                   [        R                  " S5      5        g )Nz1,234.50g     Ju    嚗?2.5g      )嚎--)r   r
+   ?_number?assertIsNoner   s    r   ?test_number_parser?TejIntegrationTests.test_number_parser
+   sK    ???????0??9???????/??7???????+?,r   c                 ?  ? SSSS0SS0S.00n[         R                  " [        S US9   [        R                  " 5        Vs1 s H   o"S   iM	  
+   nnS S S 5        U R	                  WSS15        g s  snf ! , (       d  f       N(= f)	N?user?tables?tableId?TRAIL/TAPRCD?TRAIL/TAIACC)r   r   ?_key_info??return_value)r   ?objectr
+   ?_catalogr   )r   ?fake?row?idss       r   ?test_catalog_reads_table_ids_from_tej_key_info湡TejIntegrationTests.test_catalog_reads_table_ids_from_tej_key_info   s    ???.????.?????? 
+?? ???>?0珮歿柩?<氛?奉?<? ?????芒?>??╟ =? ??>   ?A2? A-?A2?A2?
+B  c           
+      鵩   ? SSSS.SSS.S SS.S	S
+S.S
+SS.S
+SS.SSS./ 0n[         R                  " SU5      nU R                  US S / SQ5        U R                   S
+U5        U R                   S
+U5        g )N?columns?coidu   ?砍隞??)?name?cname?mdateu	   撟湔??矢open_du	   ??夢 close_du	   ?嗥?夢 per_teju	   ?祉?瘥 pbr_teju   ?∪瘛典潭??otheru   ?嗡??prices?   )r,   r/   r0   r1   )r
+   ?_selected_columnsr   ?assertIn)r   ?metadata?colss      r   ?test_select_columns_uses_metadata_and_known_table_fields湥TejIntegrationTests.test_select_columns_uses_metadata_and_known_table_fields   s?    ????9? ??7?!沛?8?"沍?9?"沍?9?"?>??? ??4??
+
+?? ?$?$肝?8???????I?J?????&?????&r   c                 鶊   ? SSS0SS0/SS//S S.0n[         R                  " U/ 5      u  p#nU R                  USSS	./5        U R                  US 5        U R                  US
+   S   S5        g )
+N?datatabler-   r,   r/   ?2330r	   ?NEXT_1)r+   ?data?next_cursor_id)r,   r/   r   )r
+   ?_rows_from_payloadr   )r   ?payloadr+   ?rows?cursors        r   ?test_rows_from_payload_maps_array_rows_and_cursor湠TejIntegrationTests.test_rows_from_payload_maps_array_rows_and_cursor0   s?    ??#?,肖針???@? ??/?0?*??
+?? !$?6?6針??C?????????G?H?I??????*???????+汲?4r   c                 ?  ^ ? [         R                  R                  5        Vs0 s H   oSU0_M	  
+   nnSU 4S jjn[        R                  " [         SUS9   [        R                  " [         SUS9   [        R                  " [         S S S9   [         R
+                  " S	S
+5      nS S S 5        S S S 5        S S S 5        WS
+   S   S
+   S   nT R
+                  US   S5        T R
+                  US   S5        T R
+                  US   S   S   S
+   S   S   S5        T R
+                  [        US
+   5      [        [         R                  5      5        g s  snf ! , (       d  f       N? f! , (       d  f       N? f! , (       d  f       N? f)Nr   c           	      鯗   >? U [         R                  U    [         R                  U    S/ / SSS.nU S:X  a
+  SS SS	S
+./US
+'   U$ U S:X  a  T R                   US/5        SS
+SSS./US
+'   U$ )N?okr   r	   )?key?table?label?statusr+   rE   ?count?asOf?financial_valuesr?   z
+2026-09-30?1100i90  )r,   r/   ?acc_code?acc_valuerE   ?account_dictionary?   ?平?嗅?   ??u	   ??銵??coder.   ?unit?cgrp)r
+   ?TEJ_TABLES?TABLE_LABELSr   )rL   rY   ?start?end?limit?account_codes?baser   s          r   ?fake_dataset犉TejIntegrationTests.test_stock_snapshot_joins_financial_codes_to_account_dictionary.<locals>.fake_dataset?   s?   ? ?又吾）蚓?8?聃S哸S耔W哸X??郢錦?? ?(?(?/?耔Z舡n?o?p??? ? ?,?,?? ? ????9?/?耎Z胏o?p?q???r   ?_table_access_mapr!   ?_fetch_dataset??side_effect?_cachedc                 ?   ? U" 5       $ ?N? )rL   ?ttl?loaders      r   ?<lambda>焛TejIntegrationTests.test_stock_snapshot_joins_financial_codes_to_account_dictionary.<locals>.<lambda>L   s    屴忞r   r?   ?   ?datasetsrR   rE   r   ?accountNamerW   ?accountUnitrX   ?aiContextr   rk   )r
+   r\   ?valuesr   r#   ?_stock_snapshotr   ?set)r   rM   ?accessrc   ?resultr&   s   `     r   ?test_stock_snapshot_joins_financial_codes_to_account_dictionary湒TejIntegrationTests.test_stock_snapshot_joins_financial_codes_to_account_dictionary=   sK  ? ?<???N?N?P?Q?P???+?+?P??Q?
+	? ??2??H???/稞?J???W?X??(?(???3? Y? K? I? ? ?3?4訓?<硿????????+沂?<?????+汴?6??????,汴?6?I?J??R耏T?U胘c?d胦t?u?????/?0?惡搖彫?E?F╟) R? Y?X K?J I?HA   ?E
+?E4?E#?E ?E#?E4?
+E 
+? E#?
+E1	? E4?
+F c                 轓  ^^? SS/SS0SS0SS0SS0SS0SS 0SS0SS	0SS
+0SS
+0/
+S.nS
+SSSSSSSSSS.
+S
+SSSSSSSSSS.
+/m/ mS1UU4S  jjn[         R                  " [        S!US"9   [         R                  " [        S#US$9   [        R                  " S
+S%5      nS S S 5        S S S 5        U R	                  TS&   S&   S'5        U R	                  WS(   S)5        U R	                  US*   S+   S,   S-5        U R	                  US.   S/   S05        g ! , (       d  f       Nw= f! , (       d  f       N= f)2Nr,   r/   r-   r0   ?high_d?low_dr1   ?volumer2   r3   ?div_yid)?filtersr+   r?   r   嶮   幯   嶱   嶯   i?  ?   rq   g      ?)
+r,   r/   r0   r~   r   r1   r   r2   r3   r?   z2026-12-09T00:00:00Z幨   嶰   嶨   i?  ?   g333333@g????c                 ?   >? TR                  XXE45        ST 0$ )NrE   )?append)rM   r?   r`   ?cursor_idr+   ?sort?callsrE   s         r   ?fake_fetch焞TejIntegrationTests.test_candles_uses_trail_taprcd_and_validates_ohlc.<locals>.fake_fetchg   s   ? ????8?9???!r   ?_metadatar!   ?_fetch_tablerg   ?1Mr   r   ?sourceu%   TEJ TRAIL/TAPRCD嚗風?脫鞈?嚗 candles??closeg     Y@?valuation?peg      3@)Ni,  ? Nr?   )r   r#   r
+   ?_candlesr   )r   r9   r?   rz   r?   rE   s       @@r   ?test_candles_uses_trail_taprcd_and_validates_ohlc湠TejIntegrationTests.test_candles_uses_trail_taprcd_and_validates_ohlcT   sn  ? ???(??? ???3逆絹?G???"汾?5???J???"沆?7???L???#??
+?? ?<??蚓??訕?
+:? ?<??蚓??酒?
+<? 
+?? ??	"? 	"? ???B騖黛偓T胘d茺|笈}????/? E~?B????????5??????)?R?S??????*??.肓?7?????????,汽?2蚤?9? E~崮}
+B?B$   ?D?D
+?D?
+D	? D?
+D* rl   N)?__name__?__module__?__qualname__?__firstlineno__r   r   r(   r;   rG   r{   r?   ?__static_attributes__rl   r   r   r   r       s(   ? ?D?-?
+@?'?
+5?G?:r   r   ?__main__?   )?verbosity)	?unittest?unittest.mockr   ?tej_integrationr
+   ?TestCaser   r?   ?mainrl   r   r   ?<module>r?      s>   ?? ? ? ?h:??+?+? h:磿 ???? r   
