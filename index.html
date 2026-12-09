@@ -2103,16 +2103,25 @@
         }
 
         function renderTickerTapeAndPills() {
-            const codes = ['2308', '2330', '2454', '3017', '2317', '0050'];
-            document.getElementById('ticker-tape').innerHTML = codes.map(c => {
-                const s = STOCK_DB[c];
-                const diff = s.price - s.prevClose;
-                return `<div class="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-slate-900 border border-slate-800">
-                    <span class="font-bold text-slate-200">${s.code} ${s.name}</span>
-                    <span class="num-mono font-bold ${getTwColorClass(diff)}">${formatNumber(s.price, 0)}</span>
-                </div>`;
-            }).join('');
-            document.getElementById('quick-stock-pills').innerHTML = codes.map(c => {
+            // 已登入會員：頂部行情橫列直接顯示自己的星號自選股；訪客維持預設焦點股。
+            const defaultCodes = ['2308', '2330', '2454', '3017', '2317', '0050'];
+            const memberCodes = hasVerifiedGoogleLogin()
+                ? [...new Set((userState.starredCodes || []).filter(c => STOCK_DB[c]))]
+                : [];
+            const tickerCodes = hasVerifiedGoogleLogin() ? memberCodes : defaultCodes;
+            const ticker = document.getElementById('ticker-tape');
+            if (ticker) {
+                ticker.innerHTML = tickerCodes.length ? tickerCodes.map(c => {
+                    const s = STOCK_DB[c];
+                    const diff = Number(s.price || 0) - Number(s.prevClose || 0);
+                    return `<button type="button" onclick="openStockInTerminal('${c}')" title="開啟 ${s.code} ${s.name} 分析" aria-label="開啟 ${s.code} ${s.name} 分析" class="inline-flex shrink-0 items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:border-indigo-500 hover:bg-slate-800 transition focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <span class="font-bold text-slate-200">${s.code} ${s.name}</span>
+                        <span class="num-mono font-bold ${getTwColorClass(diff)}">${formatNumber(s.price, 0)}</span>
+                    </button>`;
+                }).join('') : `<span class="px-2 py-1 text-xs text-slate-400">尚未加入自選股，前往「我的星號自選」新增股票後，這裡就會顯示你的自選行情。</span>`;
+            }
+            // 搜尋區下方的快速切換仍保留固定焦點股，避免改變原有操作習慣。
+            document.getElementById('quick-stock-pills').innerHTML = defaultCodes.map(c => {
                 const s = STOCK_DB[c];
                 return `<button onclick="selectStock('${c}', true)" class="px-3 py-1.5 rounded-xl text-xs font-semibold ${c === currentStockCode ? 'bg-indigo-600 text-white' : 'bg-slate-900 text-slate-300'}">${s.code} ${s.name}</button>`;
             }).join('');
