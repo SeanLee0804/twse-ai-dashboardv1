@@ -12,6 +12,7 @@ const lastQuoteDates = new Map();
 const latestIntradayQuotes = new Map();
 const summaryState = { index: null, valuation: {}, lastRefresh: null, loading: false };
 let quoteFetchBusy = false;
+let lastOfficialSnapshotRefresh = 0;
 const pinned = { time: null, close: null };
 const K_RANGES = {'1D':'5D','5D':'5D','1M':'1M','3M':'3M','6M':'6M','1Y':'1Y'};
 const model = { market: [], map: new Map(), marketStatus: '載入中', query:'', kind:'ALL', page:1, pageSize:40,
@@ -50,11 +51,11 @@ function renderMarketSummary(){
  textInto('taiex-date',x?.date?`加權指數資料日 ${x.date}${mostRecentDay()&&x.date<mostRecentDay()?' · 指數仍待更新':''}`:'官方資料未同步');
  textInto('taiex-ma120','—');
 }
-async function loadMarketSummary(){
+async function loadMarketSummary(force=false){
  if(summaryState.loading)return;
  summaryState.loading=true;
  try {
-   const data=await localFetch('/api/summary');
+   const data=await localFetch('/api/summary'+(force?'?refresh=1':''));
    summaryState.index=data.index||null;
    summaryState.valuation=data.valuation||{};
    summaryState.turnoverHundredMillion=data.turnoverHundredMillion??null;
@@ -134,7 +135,7 @@ async function loadUniverse(refresh=false){
      if(model.map.has(currentStockCode)) updateSelectedDetails(currentStockCode);
      const newest = mostRecentDay();
      quoteStatus(`官方市場最新資料日 ${newest||'未知'} · 上市／上櫃來源日期可能不同 · 盤中僅追蹤焦點與自選股`, json.isLagging?'text-amber-300':'text-slate-400');
-     void loadMarketSummary();
+     void loadMarketSummary(refresh);
      return true;
    }catch(err){
      model.backendOk=false;
@@ -222,14 +223,39 @@ async function refreshIntradayQuotes(){
     quoteStatus('盤中資料暫無法更新：'+err.message+'；保留最近官方盤後價格','text-amber-300');
   }finally{quoteFetchBusy=false;}
 }
+async function refreshOfficialSnapshot(force=false){
+  const now=new Date();
+  const weekday=now.getDay()>=1 && now.getDay()<=5;
+  // TWSE regular session ends at 13:30. Daily official data is polled from 14:00,
+  // instead of waiting until 15:30 and leaving the homepage on yesterday's close.
+  const afterClose=weekday && (now.getHours()>14 || (now.getHours()===14 && now.getMinutes()>=0));
+  if(!afterClose)return;
+  // Automatic five-minute polling is limited to the normal post-close publication
+  // window. A manual/page-visible forced refresh is still allowed later in the day.
+  if(now.getHours()>=17 && !force)return;
+  if(!force && Date.now()-lastOfficialSnapshotRefresh<5*60*1000)return;
+  lastOfficialSnapshotRefresh=Date.now();
+  await loadUniverse(true);
+  // loadUniverse(force) also refreshes the index summary; this covers cases where
+  // the universe request failed before it could schedule that refresh.
+  if(!summaryState.lastRefresh || Date.now()-summaryState.lastRefresh>60*1000) await loadMarketSummary(true);
+}
 function startQuotePolling(){
   if(liveTimer)clearInterval(liveTimer);
   liveTimer=setInterval(()=>{
     void refreshIntradayQuotes();
-    if(!summaryState.lastRefresh || Date.now()-summaryState.lastRefresh>15*60*1000) void loadMarketSummary();
+    void refreshOfficialSnapshot(false);
+    if(!summaryState.lastRefresh || Date.now()-summaryState.lastRefresh>5*60*1000) void loadMarketSummary(true);
   },LIVE_REFRESH_MS);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshIntradayQuotes();});
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden){
+      refreshIntradayQuotes();
+      void refreshOfficialSnapshot(true);
+      void loadMarketSummary(true);
+    }
+  });
   refreshIntradayQuotes();
+  void refreshOfficialSnapshot(true);
 }
 function refreshFocusCards(){
  for(const code of ['2308','2330']){
