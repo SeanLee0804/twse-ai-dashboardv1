@@ -357,19 +357,44 @@ function searchResults(q){
  const rank=x=>(x.code===query||x.name.toLowerCase()===query)?0:(query==='台達'&&x.code==='2308')?1:x.name.toLowerCase().startsWith(query)?2:x.code.startsWith(query)?3:4;
  return matched.sort((a,b)=>rank(a)-rank(b)||a.code.localeCompare(b.code)).slice(0,12);
 }
+function positionSearchDropdown(){
+ const input=$('stock-search-input'),dd=$('search-dropdown');
+ if(!input||!dd||dd.classList.contains('hidden'))return;
+ const rect=input.getBoundingClientRect(),gap=6,edge=8;
+ const viewportH=window.visualViewport?.height||window.innerHeight;
+ const viewportW=window.visualViewport?.width||window.innerWidth;
+ const left=Math.max(edge,Math.min(rect.left,viewportW-edge-rect.width));
+ const width=Math.max(180,Math.min(rect.width,viewportW-edge*2));
+ const below=Math.max(80,viewportH-rect.bottom-gap-edge);
+ const above=Math.max(80,rect.top-gap-edge);
+ const natural=Math.min(dd.scrollHeight||320,320);
+ const placeAbove=below<Math.min(180,natural)&&above>below;
+ const maxHeight=Math.max(100,Math.min(320,placeAbove?above:below));
+ dd.style.position='fixed';
+ dd.style.left=`${left}px`;dd.style.width=`${width}px`;dd.style.right='auto';
+ dd.style.top=placeAbove?`${Math.max(edge,rect.top-gap-Math.min(natural,maxHeight))}px`:`${rect.bottom+gap}px`;
+ dd.style.maxHeight=`${maxHeight}px`;dd.style.zIndex='100000';dd.style.marginTop='0';
+}
 function showDropdown(){
  const input=$('stock-search-input'),dd=$('search-dropdown');if(!input||!dd)return;
  const rows=searchResults(input.value);
  dd.classList.toggle('hidden',!rows.length);
  dd.innerHTML=rows.map(x=>`<button type="button" data-result="${safeText(x.code)}" class="block w-full text-left px-4 py-2.5 hover:bg-slate-800 text-xs border-b border-slate-800">
  <span class="font-bold text-indigo-300">${safeText(x.code)}</span> <span class="text-white">${safeText(x.name)}</span> <span class="float-right text-slate-500">${safeText(x.market)}</span></button>`).join('');
+ if(rows.length)positionSearchDropdown();
 }
 window.setupSearchEvents=function(){
- const input=$('stock-search-input');if(!input)return;
+ const input=$('stock-search-input'),dd=$('search-dropdown');if(!input||!dd)return;
+ // Move the menu to body so parent stacking contexts/cards cannot cover it.
+ if(dd.parentElement!==document.body)document.body.appendChild(dd);
  input.addEventListener('input',showDropdown);
- input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();handleSearchSubmit();}if(e.key==='Escape')$('search-dropdown')?.classList.add('hidden');});
- $('search-dropdown')?.addEventListener('click',e=>{const button=e.target.closest('[data-result]');if(!button)return;selectStock(button.dataset.result,true);$('search-dropdown').classList.add('hidden');});
- document.addEventListener('click',e=>{if(!e.target.closest('#stock-search-input')&&!e.target.closest('#search-dropdown'))$('search-dropdown')?.classList.add('hidden');});
+ input.addEventListener('focus',()=>{if(input.value.trim())showDropdown();});
+ input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();handleSearchSubmit();}if(e.key==='Escape')dd.classList.add('hidden');});
+ dd.addEventListener('click',e=>{const button=e.target.closest('[data-result]');if(!button)return;selectStock(button.dataset.result,true);dd.classList.add('hidden');});
+ document.addEventListener('click',e=>{if(!e.target.closest('#stock-search-input')&&!e.target.closest('#search-dropdown'))dd.classList.add('hidden');});
+ window.addEventListener('resize',positionSearchDropdown,{passive:true});
+ window.addEventListener('scroll',positionSearchDropdown,{passive:true,capture:true});
+ if(window.visualViewport){window.visualViewport.addEventListener('resize',positionSearchDropdown,{passive:true});window.visualViewport.addEventListener('scroll',positionSearchDropdown,{passive:true});}
 };
 window.handleSearchSubmit=function(){
  const q=$('stock-search-input')?.value.trim();if(!q)return;
