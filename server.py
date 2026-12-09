@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, date, timedelta, timezone
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
-from urllib.parse import parse_qs, urlencode, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit, quote
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
@@ -583,6 +583,63 @@ def verify_google_id_token(token):
         raise DataError('Google 憑證無效或已過期', 401)
     return info
 
+def _supabase_config():
+    base = os.environ.get('SUPABASE_URL', '').strip().rstrip('/')
+    key = os.environ.get('SUPABASE_SERVICE_ROLE_KEY', '').strip()
+    if not base or not key:
+        raise DataError('雲端自選股尚未設定資料庫：請在 Render 設定 SUPABASE_URL 與 SUPABASE_SERVICE_ROLE_KEY', 503)
+    if not re.match(r'^https://[a-zA-Z0-9.-]+$', base):
+        raise DataError('SUPABASE_URL 格式錯誤', 503)
+    return base, key
+
+def _supabase_request(method, path, payload=None, prefer=None):
+    base, key = _supabase_config()
+    body = None if payload is None else json.dumps(payload, ensure_ascii=False).encode('utf-8')
+    headers = {
+        'apikey': key,
+        'Authorization': 'Bearer ' + key,
+        'Accept': 'application/json',
+    }
+    if body is not None:
+        headers['Content-Type'] = 'application/json'
+    if prefer:
+        headers['Prefer'] = prefer
+    req = Request(base + '/rest/v1/' + path, data=body, headers=headers, method=method)
+    try:
+        with urlopen(req, timeout=12) as response:
+            raw = response.read(256_000).decode('utf-8', 'replace')
+            return json.loads(raw) if raw.strip() else None
+    except HTTPError as exc:
+        detail = exc.read(1200).decode('utf-8', 'replace')
+        # Never return or log the service-role key.
+        raise DataError('雲端自選股資料庫錯誤：HTTP %s %s' % (exc.code, detail[:350]), 502)
+    except (URLError, TimeoutError) as exc:
+        raise DataError('雲端自選股資料庫連線失敗：' + str(exc), 503)
+
+def get_cloud_watchlist(google_sub):
+    google_sub = str(google_sub or '').strip()
+    if not google_sub:
+        raise DataError('Google 身分資料缺少 subject，請重新登入', 401)
+    query = 'twse_user_watchlists?google_sub=eq.' + quote(google_sub, safe='') + '&select=codes,updated_at'
+    rows = _supabase_request('GET', query) or []
+    if not rows:
+        return {'found': False, 'codes': [], 'updatedAt': None}
+    row = rows[0]
+    codes = row.get('codes', [])
+    if not isinstance(codes, list):
+        codes = []
+    return {'found': True, 'codes': codes, 'updatedAt': row.get('updated_at')}
+
+def save_cloud_watchlist(user, codes):
+    google_sub = str(user.get('sub', '')).strip()
+    email = str(user.get('email', '')).strip().lower()
+    if not google_sub or not email:
+        raise DataError('Google 身分資料不完整，請重新登入', 401)
+    cleaned = list(dict.fromkeys(c.strip() for c in codes if isinstance(c, str) and re.fullmatch(r'\d{4,6}', c.strip())))[:200]
+    payload = {'google_sub': google_sub, 'email': email, 'codes': cleaned, 'updated_at': datetime.now(timezone.utc).isoformat()}
+    _supabase_request('POST', 'twse_user_watchlists?on_conflict=google_sub', payload, 'resolution=merge-duplicates,return=minimal')
+    return {'ok': True, 'count': len(cleaned), 'updatedAt': payload['updated_at']}
+
 def ask_gemini_json(prompt, system_prompt):
     if not GEMINI_API_KEY:
         raise DataError('伺服器未設定 GEMINI_API_KEY', 503)
@@ -694,6 +751,17 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.json_reply(exc.status, {'error':str(exc)})
             except Exception:
                 return self.json_reply(502, {'error':'行情來源驗證暫不可用'})
+        if parsed.path == '/api/watchlist':
+            try:
+                credential = self.headers.get('Authorization', '')
+                if not credential.startswith('Bearer '):
+                    return self.json_reply(401, {'error':'請先使用 Google 登入'})
+                user = verify_google_id_token(credential[7:].strip())
+                return self.json_reply(200, get_cloud_watchlist(str(user.get('sub', '')).strip()))
+            except DataError as e:
+                return self.json_reply(e.status, {'error':str(e)})
+            except Exception:
+                return self.json_reply(502, {'error':'雲端自選股讀取失敗'})
         if parsed.path == '/api/health':
             return self.json_reply(200, {'ok':True, 'backend':'TWSE Pro', 'time':datetime.now().isoformat(timespec='seconds')})
         if parsed.path == '/api/stocks':
@@ -715,6 +783,26 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         parsed = urlsplit(self.path)
+        if parsed.path == '/api/watchlist':
+            try:
+                size = int(self.headers.get('Content-Length', '0'))
+                if size < 2 or size > 12000:
+                    return self.json_reply(400, {'error':'自選股資料格式錯誤'})
+                credential = self.headers.get('Authorization', '')
+                if not credential.startswith('Bearer '):
+                    return self.json_reply(401, {'error':'請先使用 Google 登入'})
+                user = verify_google_id_token(credential[7:].strip())
+                payload = json.loads(self.rfile.read(size))
+                codes = payload.get('codes') if isinstance(payload, dict) else None
+                if not isinstance(codes, list) or len(codes) > 200:
+                    return self.json_reply(400, {'error':'自選股清單格式錯誤（最多 200 檔）'})
+                return self.json_reply(200, save_cloud_watchlist(user, codes))
+            except DataError as e:
+                return self.json_reply(e.status, {'error':str(e)})
+            except (ValueError, TypeError):
+                return self.json_reply(400, {'error':'自選股 JSON 格式錯誤'})
+            except Exception:
+                return self.json_reply(502, {'error':'雲端自選股儲存失敗'})
         if parsed.path == '/api/ai/generate':
             try:
                 size = int(self.headers.get('Content-Length','0'))
