@@ -979,7 +979,7 @@
                         <div class="flex items-center gap-2">
                             <h2 class="text-lg sm:text-xl font-black text-white">我的星號自選股與長線部位損益管理</h2>
                             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                                <i class="fa-solid fa-check-circle mr-1"></i>Google 登入後才能保存到本機瀏覽器
+                                <i class="fa-solid fa-check-circle mr-1"></i>Google 登入後會同步保存至雲端
                             </span>
                         </div>
                         <p class="text-xs text-slate-400 mt-0.5">
@@ -1264,8 +1264,8 @@
                         </svg>
                     </div>
                     <div>
-                        <h3 class="text-base font-bold text-white">Google 登入與本機個人儲存</h3>
-                        <p class="text-[11px] text-slate-400">已驗證的 Google 帳號，各有自己的瀏覽器本機自選股資料</p>
+                        <h3 class="text-base font-bold text-white">Google 登入與雲端個人儲存</h3>
+                        <p class="text-[11px] text-slate-400">已驗證的 Google 帳號，各有獨立雲端自選股；可跨電腦與手機同步</p>
                     </div>
                 </div>
                 <button onclick="closeAuthModal()" class="text-slate-400 hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
@@ -1398,6 +1398,78 @@
         let apiSettings = { customGeminiKey: '', finmindToken: '', googleClientId: window.TWSE_PUBLIC_CONFIG?.googleClientId || '', autoDailyPrompt: true };
         let currentGoogleEmail = '';
         let allUserProfiles = {};
+        let cloudWatchlistReady = false;
+        let cloudWatchlistTimer = null;
+        let cloudWatchlistSaving = false;
+        function watchlistApiUrl() {
+            const base = String(window.TWSE_PUBLIC_CONFIG?.apiBaseUrl || '').replace(/\/$/, '');
+            return base ? base + '/api/watchlist' : '/api/watchlist';
+        }
+        async function loadCloudWatchlistOnLogin() {
+            cloudWatchlistReady = false;
+            const token = sessionStorage.getItem('TWSE_GOOGLE_ID_TOKEN');
+            if (!token || !hasVerifiedGoogleLogin()) return false;
+            try {
+                const res = await fetch(watchlistApiUrl(), {headers:{'Authorization':'Bearer '+token}, cache:'no-store'});
+                const data = await res.json().catch(()=>({}));
+                if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+                if (data.found) {
+                    userState.starredCodes = [...new Set((Array.isArray(data.codes)?data.codes:[]).map(String).filter(c=>/^\d{4,6}$/.test(c)))].slice(0,200);
+                    allUserProfiles[currentGoogleEmail] = userState;
+                    try { localStorage.setItem(STORAGE_KEY_PROFILES, JSON.stringify(allUserProfiles)); } catch (_) {}
+                }
+                cloudWatchlistReady = true;
+                if (!data.found) scheduleCloudWatchlistSync(true);
+                return true;
+            } catch (err) {
+                cloudWatchlistReady = false;
+                console.warn('Cloud watchlist load failed:', err);
+                showToast('Google 已登入，但雲端自選股尚未連線：' + (err.message || '請檢查資料庫設定'));
+                return false;
+            }
+        }
+        function scheduleCloudWatchlistSync(immediate=false) {
+            if (!hasVerifiedGoogleLogin() || !cloudWatchlistReady) return;
+            if (cloudWatchlistTimer) clearTimeout(cloudWatchlistTimer);
+            cloudWatchlistTimer = setTimeout(syncCloudWatchlist, immediate ? 0 : 450);
+        }
+        async function syncCloudWatchlist() {
+            if (!hasVerifiedGoogleLogin() || !cloudWatchlistReady || cloudWatchlistSaving) return;
+            const token = sessionStorage.getItem('TWSE_GOOGLE_ID_TOKEN');
+            if (!token) return;
+            const sentCodes = [...new Set(userState.starredCodes||[])];
+            cloudWatchlistSaving = true;
+            try {
+                const res = await fetch(watchlistApiUrl(), {method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+token}, body:JSON.stringify({codes:sentCodes}), cache:'no-store'});
+                const data = await res.json().catch(()=>({}));
+                if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+                const banner = document.getElementById('visitor-banner-text');
+                if (banner && hasVerifiedGoogleLogin()) banner.textContent = `已使用 Google 登入：${userState.displayName || currentGoogleEmail}｜自選股已同步至雲端，可在其他裝置登入查看`;
+            } catch (err) {
+                console.error('Cloud watchlist sync failed:', err);
+                showToast('自選股雲端同步失敗：' + (err.message || '請稍後重試'));
+            } finally {
+                cloudWatchlistSaving = false;
+                const latestCodes = [...new Set(userState.starredCodes||[])];
+                if (hasVerifiedGoogleLogin() && cloudWatchlistReady && JSON.stringify(latestCodes)!==JSON.stringify(sentCodes)) scheduleCloudWatchlistSync(true);
+            }
+        }
+        async function refreshCloudWatchlistFromServer() {
+            if (!hasVerifiedGoogleLogin() || !cloudWatchlistReady || cloudWatchlistSaving) return;
+            const token = sessionStorage.getItem('TWSE_GOOGLE_ID_TOKEN');
+            try {
+                const res = await fetch(watchlistApiUrl(), {headers:{'Authorization':'Bearer '+token}, cache:'no-store'});
+                const data = await res.json().catch(()=>({}));
+                if (!res.ok || !data.found || !Array.isArray(data.codes)) return;
+                const remote = [...new Set(data.codes.map(String).filter(c=>/^\d{4,6}$/.test(c)))].slice(0,200);
+                if (JSON.stringify(remote)!==JSON.stringify(userState.starredCodes||[])) {
+                    userState.starredCodes = remote;
+                    allUserProfiles[currentGoogleEmail] = userState;
+                    try { localStorage.setItem(STORAGE_KEY_PROFILES, JSON.stringify(allUserProfiles)); } catch (_) {}
+                    refreshAllViews();
+                }
+            } catch (err) { console.warn('Cloud watchlist refresh failed:', err); }
+        }
         function createGuestState() {
             return { googleEmail:'', displayName:'訪客', email:'', starredCodes:[], holdings:{}, savedPlans:[] };
         }
@@ -1441,7 +1513,7 @@
             if (loginGate) loginGate.classList.toggle('hidden', loggedIn || guestModeActive);
             if (banner) banner.classList.remove('hidden');
             if (bannerText) bannerText.textContent = loggedIn
-                ? `已使用 Google 登入：${userState.displayName || currentGoogleEmail}｜個人資料保存在此瀏覽器；行情以各欄資料日與來源為準`
+                ? `已使用 Google 登入：${userState.displayName || currentGoogleEmail}｜自選股雲端同步狀態載入中；行情以各欄資料日與來源為準`
                 : '訪客唯讀｜可查官方股價、K 線與資料日期；當日 AI 報告尚未生成時會顯示佔位說明，收藏與儲存需 Google 登入。';
             if (bannerButton) bannerButton.classList.toggle('hidden', loggedIn);
             if (adminBtn) { adminBtn.classList.toggle('hidden', !isAdminUser()); adminBtn.classList.toggle('flex', isAdminUser()); }
@@ -1506,6 +1578,7 @@
                 localStorage.setItem(STORAGE_KEY_PROFILES, JSON.stringify(allUserProfiles));
                 // Identity is not persisted as a login. Refresh must re-verify session token.
                 localStorage.setItem(STORAGE_KEY_REPORTS + ':' + currentGoogleEmail, JSON.stringify(aiReportsHistory));
+                scheduleCloudWatchlistSync();
             } catch (e) {
                 showToast('儲存失敗：瀏覽器本機儲存空間不可用');
                 return false;
@@ -1623,6 +1696,7 @@
             }
             guestModeActive = false;
             loadMemberReports();
+            await loadCloudWatchlistOnLogin();
             saveLocalData();
             enforceAdminAccessUI();
             refreshAllViews();
@@ -1648,7 +1722,9 @@
                 userState = allUserProfiles[currentGoogleEmail] || createNewProfile(currentGoogleEmail);
                 guestModeActive = false;
                 loadMemberReports();
+                await loadCloudWatchlistOnLogin();
                 enforceAdminAccessUI();
+                refreshAllViews();
             } catch (_) {
                 sessionStorage.removeItem('TWSE_GOOGLE_ID_TOKEN');
                 sessionStorage.removeItem('TWSE_GOOGLE_EXP');
@@ -1659,6 +1735,8 @@
         }
 
         function signOutGoogleUser() {
+            cloudWatchlistReady = false;
+            if (cloudWatchlistTimer) clearTimeout(cloudWatchlistTimer);
             currentGoogleEmail = '';
             guestModeActive = true;
             sessionStorage.removeItem('TWSE_GOOGLE_ID_TOKEN');
@@ -2338,6 +2416,8 @@
             return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
         }
 
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshCloudWatchlistFromServer(); });
+        window.addEventListener('focus', () => refreshCloudWatchlistFromServer());
         window.onload = async function() {
             loadLocalData();
             currentGoogleEmail = '';
