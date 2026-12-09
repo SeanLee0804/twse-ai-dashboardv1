@@ -1,15 +1,28 @@
-TWSE Pro × TEJ v2.9 Test Report
+TWSE Pro × TEJ v3.0 Test Report
 
-- Python compileall: PASS (server.py, tej_integration.py, test_tej_integration.py)
-- Existing TEJ integration unit tests: PASS (7/7)
-- JavaScript syntax: PASS (all_stocks.js, tej-addon.js)
-- ZIP integrity: PASS
+- Python compileall (server.py, tej_integration.py, test_tej_integration.py): PASS
+- TEJ integration unit tests: PASS (7/7)
+- JavaScript syntax (all_stocks.js, tej-addon.js): PASS
+- Server local startup: PASS
+- GET /api/health: HTTP 200
+- ZIP integrity: pending final packaging check
 
-v2.9 changes:
-- Re-render quick-stock pills immediately after stock selection so the active color follows the selected code.
-- Implement loadIntoCalculator() which previously was referenced by the detail CTA but not defined; it selects the stock, opens strategy page, and scrolls to the calculator.
-- Implement setCalcBudget() for the calculator's preset amount buttons.
+v3.0 market freshness changes:
+- Taiwan post-close official data refresh begins after 14:00, not 15:30.
+- Focus stock prices can fall back to same-day official TWSE daily-K rows only when the returned date exactly matches the expected session date.
+- Index summary selects the newest dated official row; turnover is matched to the selected index date.
+- Explicit refresh bypasses cached universe and index summary values.
+- Browser polls official post-close snapshots every five minutes during the afternoon publication window and refreshes when the tab becomes visible.
 
 Data limitations:
-- Foreign/institutional values remain unavailable unless the TEJ API key is authorized for the relevant table and TEJ returns usable records. The app does not fabricate missing values.
-- This build has not been tested against the user's live TEJ credentials.
+- This remains official daily close data, not guaranteed live tick-by-tick quotes.
+- Holidays and exchange publication delays can still mean the latest official date is the prior trading day; the UI must display the actual source date rather than fabricate a current quote.
+- Foreign/institutional values remain unavailable unless TEJ authorizes the relevant table and returns usable records.
+
+
+v3.1 UI regression checks:
+- Logged-in ticker source uses userState.starredCodes, filtered to loaded stock codes and de-duplicated.
+- Guest ticker retains six default featured symbols.
+- Ticker items are keyboard-focusable buttons and open the selected stock terminal.
+- Empty logged-in watchlist shows an add-to-watchlist hint.
+- Quick-stock pills remain unchanged.
