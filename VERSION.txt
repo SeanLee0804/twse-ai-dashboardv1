@@ -1,4 +1,5 @@
-TWSE Pro × TEJ v2.9
-- Fix quick stock pill active state after stock selection
-- Fix detail-card CTA to navigate to three-stage calculator and preselect stock
-- Add functional budget preset buttons
+TWSE Pro × TEJ v3.1
+
+Feature update: logged-in members see their own starred stocks in the top horizontal quote strip. Guests retain the default featured stocks. Each ticker is clickable and opens that stock terminal. Favorites continue to use the existing per-account browser-local profile storage.
+
+Based on v3.0 Market Freshness Fix.
