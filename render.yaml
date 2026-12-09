@@ -3,7 +3,7 @@ services:
     name: twse-ai-data-api
     runtime: python
     plan: free
-    buildCommand: python -m compileall -q server.py tej_integration.py
+    buildCommand: python -m compileall -q server.py tej_integration.py test_cloud_watchlist.py
     startCommand: python server.py
     healthCheckPath: /api/health
     envVars:
@@ -20,4 +20,8 @@ services:
       - key: FINMIND_TOKEN
         sync: false
       - key: TEJ_API_KEY
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
