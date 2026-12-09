@@ -215,10 +215,11 @@ def tpex_alternate_closes():
 
 def expected_exchange_session_day():
     now=datetime.now(timezone(timedelta(hours=8)))
-    # Weekday + after ~15:30 is only an availability hint (holidays may differ).
-    return now.date().isoformat() if now.weekday()<5 and (now.hour>15 or (now.hour==15 and now.minute>=30)) else None
+    # Taiwan regular trading closes at 13:30. Start checking the official
+    # post-close snapshot after 14:00; 15:30 delayed the daily refresh too long.
+    return now.date().isoformat() if now.weekday()<5 and (now.hour>14 or (now.hour==14 and now.minute>=0)) else None
 
-def universe():
+def universe(force=False):
     def loader():
         stocks = {}
         errors = []
@@ -256,6 +257,34 @@ def universe():
                             stocks[code]=row
                 except Exception as e:
                     errors.append('上櫃當日補取：'+str(e)[:130])
+        # Fallback for the dashboard's focus names: the monthly official daily-K endpoint
+        # can publish today's row before the all-market snapshot. Never use a row from
+        # another date, and derive change only from the preceding official close.
+        if expected:
+            focus_codes=('2308','2330','2454','3017','2317','0050')
+            stale=[code for code in focus_codes if code in stocks and (stocks[code].get('date') or '') < expected]
+            if stale:
+                def focus_history(code):
+                    rows, _issues = twse_history(code, 1)
+                    rows=sorted(rows,key=lambda row:row['time'])
+                    today_row=next((row for row in reversed(rows) if row['time']==expected),None)
+                    if not today_row: return None
+                    previous=next((row for row in reversed(rows) if row['time']<expected),None)
+                    return code,today_row,previous
+                with ThreadPoolExecutor(max_workers=4) as pool:
+                    for future in as_completed({pool.submit(focus_history,code):code for code in stale}):
+                        try:
+                            found=future.result()
+                            if not found: continue
+                            code,today_row,previous=found
+                            old=stocks.get(code,{})
+                            stocks[code]={**old,'code':code,'price':today_row['close'],
+                                'change':(today_row['close']-previous['close']) if previous else None,
+                                'open':today_row['open'],'high':today_row['high'],'low':today_row['low'],
+                                'volume':today_row.get('volume'),'date':expected,
+                                'source':'TWSE 官方歷史日 K 當日補充','quality':'official_daily_close'}
+                        except Exception as e:
+                            errors.append('焦點股當日歷史行情補取：'+str(e)[:100])
         # Merge master company lists. Companies without trades still appear in search, with price=null.
         for market, url in REGISTRIES.items():
             try:
@@ -280,7 +309,9 @@ def universe():
         return {'stocks': sorted(stocks.values(), key=lambda x: x['code']), 'total': len(stocks),
                 'errors': errors, 'marketDates':dates, 'expectedSessionDate':fresh_hint,
                 'isLagging':is_lagging, 'updatedAt':datetime.now(timezone(timedelta(hours=8))).isoformat(timespec='seconds')}
-    return cached('universe', 600, loader)
+    if force:
+        with LOCK: CACHE.pop('universe',None)
+    return cached('universe', 180, loader)
 
 
 # These official OpenAPI resources are daily closing snapshots, NOT live index or P/E.
@@ -310,7 +341,7 @@ def twse_recent_index_from_rwd(iso_day):
     if not rows: raise DataError('TWSE FMTQIK 沒有有效交易日行情',503)
     return sorted(rows,key=lambda row:row['date'])[-1]
 
-def market_summary():
+def market_summary(force=False):
     def loader():
         result = {'index': None, 'turnoverHundredMillion': None,
                   'valuation': {}, 'sources': [], 'errors': []}
@@ -330,36 +361,39 @@ def market_summary():
                     responses[key] = data
                 except Exception as error:
                     result['errors'].append(key + '：' + str(error)[:100])
+        index_rows=[]
         for row in responses.get('index', []):
             if not isinstance(row, dict): continue
             name = str(row.get('指數') or row.get('指數/報酬指數') or '').strip()
             if name not in ('發行量加權股價指數', '發行量加權股價指數(臺灣加權指數)'): continue
             level = num(row.get('收盤指數'))
-            if level is None or level <= 0: continue
+            day = iso_date(row.get('日期'))
+            if level is None or level <= 0 or not day: continue
             move = num(row.get('漲跌點數'))
             sign = str(row.get('漲跌') or row.get('漲跌(+/-)') or '').strip()
             if move is not None:
                 if '-' in sign or '－' in sign or '跌' in sign: move=-abs(move)
                 elif '+' in sign or '＋' in sign or '漲' in sign: move=abs(move)
-                elif not (str(row.get('漲跌點數')).strip().startswith(('+','-','－','＋'))): move=None
-            day = iso_date(row.get('日期'))
-            result['index'] = {
-                'level': level, 'change': move,
-                'pct': (move / (level - move) * 100) if move is not None and level-move>0 else None,
-                'date': day, 'source': 'TWSE 官方加權指數盤後資料', 'quality': 'official_daily_close'
-            }
+                elif not str(row.get('漲跌點數')).strip().startswith(('+','-','－','＋')): move=None
+            index_rows.append({'level':level,'change':move,
+                'pct':(move/(level-move)*100) if move is not None and level-move>0 else None,
+                'date':day,'source':'TWSE 官方加權指數盤後資料','quality':'official_daily_close'})
+        if index_rows:
+            result['index']=max(index_rows,key=lambda row:row['date'])
             result['sources'].append('TWSE MI_INDEX')
-            break
-        turnovers = [row for row in responses.get('turnover', []) if isinstance(row, dict)]
-        for row in reversed(turnovers):
+        turnovers=[row for row in responses.get('turnover',[]) if isinstance(row,dict)]
+        turnover_rows=[]
+        for row in turnovers:
             day=iso_date(row.get('Date'))
-            if result['index'] and day != result['index']['date']: continue
             value=num(row.get('TradeValue'))
-            if value is not None and value>=0:
-                result['turnoverHundredMillion'] = round(value/100_000_000,2)
-                result['turnoverDate'] = day
-                result['sources'].append('TWSE FMTQIK')
-                break
+            if day and value is not None and value>=0: turnover_rows.append((day,value))
+        target_day=(result['index'] or {}).get('date')
+        matching=[item for item in turnover_rows if not target_day or item[0]==target_day]
+        if matching:
+            day,value=max(matching,key=lambda item:item[0])
+            result['turnoverHundredMillion']=round(value/100_000_000,2)
+            result['turnoverDate']=day
+            result['sources'].append('TWSE FMTQIK')
         for row in responses.get('pe', []):
             if not isinstance(row, dict): continue
             code=str(row.get('Code') or '').strip()
@@ -382,7 +416,12 @@ def market_summary():
             except Exception as e:
                 result['errors'].append('加權指數當日補取：'+str(e)[:110])
         return result
-    return cached('market-summary', 900, loader)
+    if force:
+        with LOCK:
+            CACHE.pop('market-summary',None)
+            for key in list(CACHE):
+                if isinstance(key,tuple) and key and key[0]=='twse-index-rwd': CACHE.pop(key,None)
+    return cached('market-summary', 180, loader)
 
 
 def finmind_candles(code, days, token=''):
@@ -634,7 +673,7 @@ class Handler(SimpleHTTPRequestHandler):
             try: return self.json_reply(200, intraday_quotes(codes))
             except DataError as e: return self.json_reply(e.status, {'error':str(e)})
         if parsed.path == '/api/summary':
-            try: return self.json_reply(200, market_summary())
+            try: return self.json_reply(200, market_summary(force=parse_qs(parsed.query).get('refresh') == ['1']))
             except DataError as error: return self.json_reply(error.status, {'error': str(error)})
             except Exception: return self.json_reply(502, {'error': '大盤統計資料暫不可用'})
         if parsed.path == '/api/diagnostics':
@@ -659,13 +698,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.json_reply(200, {'ok':True, 'backend':'TWSE Pro', 'time':datetime.now().isoformat(timespec='seconds')})
         if parsed.path == '/api/stocks':
             try:
-                if (parse_qs(parsed.query).get('refresh') == ['1']):
-                    # Prevent simultaneous visitors from triggering expensive upstream refreshes.
-                    with LOCK:
-                        old=CACHE.get('universe')
-                        if old and time.time()-old[0]>75:
-                            CACHE.pop('universe',None)
-                return self.json_reply(200, universe())
+                force=parse_qs(parsed.query).get('refresh') == ['1']
+                return self.json_reply(200, universe(force=force))
             except DataError as e: return self.json_reply(e.status, {'error':str(e)})
             except Exception as e: return self.json_reply(502, {'error':str(e)})
         if parsed.path == '/api/candles':
