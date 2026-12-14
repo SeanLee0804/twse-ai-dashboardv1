@@ -55,6 +55,8 @@ def fetch_json(url, headers=None, timeout=14):
             details = e.read(1024).decode('utf-8', 'replace')
         except Exception:
             details = ''
+        if e.code in (401, 403):
+            raise DataError(f'API 權限不足：資料來源拒絕存取（HTTP {e.code}）。請確認 API 金鑰、訂閱方案及資料集授權。', 403)
         raise DataError(f'資料來源 HTTP {e.code}: {details[:110]}', 502)
     except (URLError, TimeoutError) as e:
         raise DataError(f'資料來源連線逾時或被拒：{e}', 503)
@@ -421,7 +423,7 @@ def market_summary(force=False):
             CACHE.pop('market-summary',None)
             for key in list(CACHE):
                 if isinstance(key,tuple) and key and key[0]=='twse-index-rwd': CACHE.pop(key,None)
-    return cached('market-summary', 180, loader)
+    return cached('market-summary', 600, loader)
 
 
 def finmind_candles(code, days, token=''):
@@ -588,8 +590,10 @@ def _supabase_config():
     key = os.environ.get('SUPABASE_SERVICE_ROLE_KEY', '').strip()
     if not base or not key:
         raise DataError('雲端自選股尚未設定資料庫：請在 Render 設定 SUPABASE_URL 與 SUPABASE_SERVICE_ROLE_KEY', 503)
+    # Accept either the project root URL or a pasted /rest/v1 URL; avoid /rest/v1/rest/v1.
+    base = re.sub(r'/rest/v1/?$', '', base, flags=re.I).rstrip('/')
     if not re.match(r'^https://[a-zA-Z0-9.-]+$', base):
-        raise DataError('SUPABASE_URL 格式錯誤', 503)
+        raise DataError('SUPABASE_URL 格式錯誤：請填 https://<project-ref>.supabase.co，不要附加其他路徑', 503)
     return base, key
 
 def _supabase_request(method, path, payload=None, prefer=None):
@@ -612,7 +616,18 @@ def _supabase_request(method, path, payload=None, prefer=None):
     except HTTPError as exc:
         detail = exc.read(1200).decode('utf-8', 'replace')
         # Never return or log the service-role key.
-        raise DataError('雲端自選股資料庫錯誤：HTTP %s %s' % (exc.code, detail[:350]), 502)
+        try:
+            parsed = json.loads(detail) if detail else {}
+        except ValueError:
+            parsed = {}
+        code = str(parsed.get('code', '')) if isinstance(parsed, dict) else ''
+        if exc.code in (401, 403):
+            raise DataError(f'API 權限不足：Supabase 拒絕存取（HTTP {exc.code}）。請檢查 Service Role Key 與資料表權限。', 403)
+        if exc.code == 404 and code == 'PGRST205':
+            raise DataError('Supabase 資料表不存在或尚未加入 schema cache：請先執行專案內 SUPABASE_SETUP.sql。這不是 API 權限錯誤。', 503)
+        if code in ('42501', 'PGRST301'):
+            raise DataError('API 權限不足：Supabase Row Level Security 或資料表授權拒絕存取。', 403)
+        raise DataError('Supabase 資料庫錯誤：HTTP %s %s' % (exc.code, detail[:350]), 502)
     except (URLError, TimeoutError) as exc:
         raise DataError('雲端自選股資料庫連線失敗：' + str(exc), 503)
 
@@ -639,6 +654,110 @@ def save_cloud_watchlist(user, codes):
     payload = {'google_sub': google_sub, 'email': email, 'codes': cleaned, 'updated_at': datetime.now(timezone.utc).isoformat()}
     _supabase_request('POST', 'twse_user_watchlists?on_conflict=google_sub', payload, 'resolution=merge-duplicates,return=minimal')
     return {'ok': True, 'count': len(cleaned), 'updatedAt': payload['updated_at']}
+
+def finmind_rows(dataset, code, start_days=35):
+    if not FINMIND_TOKEN:
+        raise DataError('Render 尚未設定 FINMIND_TOKEN，無法同步法人與外資資料', 503)
+    start=(date.today()-timedelta(days=start_days)).isoformat()
+    params={'dataset':dataset,'start_date':start,'end_date':date.today().isoformat()}
+    if code: params['data_id']=code
+    uri='https://api.finmindtrade.com/api/v4/data?'+urlencode(params)
+    payload=fetch_json(uri, headers={'Authorization':'Bearer '+FINMIND_TOKEN}, timeout=18)
+    if not isinstance(payload,dict) or payload.get('msg')!='success' or not isinstance(payload.get('data'),list):
+        detail = str(payload.get('msg','FinMind 回傳格式錯誤')) if isinstance(payload,dict) else 'FinMind 回傳格式錯誤'
+        lower = detail.lower()
+        if any(term in lower for term in ('permission', 'unauthorized', 'forbidden', 'invalid token', 'token invalid', '無權限', '權限不足', '未授權', '訂閱')):
+            raise DataError('API 權限不足：FinMind 拒絕此資料集存取。請確認 FINMIND_TOKEN、方案與資料集授權。',403)
+        if any(term in lower for term in ('token', 'api key', 'apikey')) and any(term in lower for term in ('invalid','expired','error','錯誤','無效')):
+            raise DataError('API 金鑰無效或已到期：請檢查 Render 的 FINMIND_TOKEN。',401)
+        raise DataError('FinMind 資料取得失敗：' + detail[:180],502)
+    return payload['data']
+
+
+def _net_for_names(rows, names):
+    return sum((num(row.get('buy')) or 0)-(num(row.get('sell')) or 0)
+               for row in rows if str(row.get('name') or '') in names)
+
+
+def stock_chip_snapshot(code):
+    code=str(code).strip()
+    if not symbol_ok(code): raise DataError('股票代號格式錯誤',400)
+    inst=finmind_rows('TaiwanStockInstitutionalInvestorsBuySell',code,45)
+    shares=finmind_rows('TaiwanStockShareholding',code,45)
+    inst=sorted((r for r in inst if isinstance(r,dict) and iso_date(r.get('date'))),key=lambda r:r['date'])
+    shares=sorted((r for r in shares if isinstance(r,dict) and iso_date(r.get('date'))),key=lambda r:r['date'])
+    dates=sorted({iso_date(r.get('date')) for r in inst if iso_date(r.get('date'))},reverse=True)
+    latest_date=dates[0] if dates else None
+    latest=[r for r in inst if iso_date(r.get('date'))==latest_date] if latest_date else []
+    foreign_names={'Foreign_Investor'}
+    trust_names={'Investment_Trust'}
+    dealer_names={'Dealer_self','Dealer_Hedging','Dealer_Self','Dealer_Hedging'}
+    def total_for_last_days(names, n):
+        selected=set(dates[:n])
+        return round(sum(_net_for_names([r for r in inst if iso_date(r.get('date'))==d],names) for d in selected)/1000) if selected else None
+    share=shares[-1] if shares else {}
+    ratio=num(share.get('ForeignInvestmentSharesRatio'))
+    foreign_shares=num(share.get('ForeignInvestmentShares'))
+    return {
+      'code':code,
+      'foreignPct':round(ratio,2) if ratio is not None else None,
+      'foreignShares':round(foreign_shares) if foreign_shares is not None else None,
+      'foreignDate':iso_date(share.get('date')) if share else None,
+      'foreignNetToday':round(_net_for_names(latest,foreign_names)/1000) if latest else None,
+      'trustNetToday':round(_net_for_names(latest,trust_names)/1000) if latest else None,
+      'dealerNetToday':round(_net_for_names(latest,dealer_names)/1000) if latest else None,
+      'foreignNet5d':total_for_last_days(foreign_names,5),
+      'foreignNet20d':total_for_last_days(foreign_names,20),
+      'trustNet5d':total_for_last_days(trust_names,5),
+      'trustNet20d':total_for_last_days(trust_names,20),
+      'institutionalDate':latest_date,
+      'source':'FinMind TaiwanStockInstitutionalInvestorsBuySell / TaiwanStockShareholding'
+    }
+
+
+def chips_snapshot(codes, force=False):
+    clean=list(dict.fromkeys(c for c in codes if symbol_ok(c)))[:12]
+    if not clean: raise DataError('請提供有效股票代號',400)
+    key=('chips',tuple(sorted(clean)))
+    if force:
+        with LOCK: CACHE.pop(key,None)
+    def loader():
+        results={}; errors={}
+        with ThreadPoolExecutor(max_workers=min(6,len(clean))) as pool:
+            jobs={pool.submit(stock_chip_snapshot,c):c for c in clean}
+            for task in as_completed(jobs):
+                code=jobs[task]
+                try: results[code]=task.result()
+                except Exception as exc:
+                    message = str(exc)[:220]
+                    errors[code] = {'message': message, 'status': getattr(exc, 'status', 502),
+                                    'kind': 'permission' if 'API 權限不足' in message else 'unavailable'}
+        return {'stocks':results,'errors':errors,'updatedAt':datetime.now(timezone(timedelta(hours=8))).isoformat(timespec='seconds')}
+    return cached(key,900,loader)
+
+
+def get_cloud_market_report():
+    rows=_supabase_request('GET','twse_shared_ai_reports?report_key=eq.market_daily&select=report,generated_at,generated_by') or []
+    if not rows: return {'found':False,'report':None,'updatedAt':None}
+    row=rows[0]
+    report=row.get('report')
+    if not isinstance(report,dict): return {'found':False,'report':None,'updatedAt':None}
+    return {'found':True,'report':report,'updatedAt':row.get('generated_at'),'generatedBy':row.get('generated_by')}
+
+
+def save_cloud_market_report(user, report):
+    email=str(user.get('email','')).strip().lower()
+    if email not in AI_ALLOWED_EMAILS:
+        raise DataError('只有已授權管理員可以發布全站 AI 日報',403)
+    if not isinstance(report,dict) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}',str(report.get('date',''))):
+        raise DataError('AI 日報格式或日期不正確',400)
+    encoded=json.dumps(report,ensure_ascii=False,separators=(',',':'))
+    if len(encoded)>18000: raise DataError('AI 日報內容過長',400)
+    payload={'report_key':'market_daily','report_date':report['date'],'report':report,
+             'generated_by':email,'generated_at':datetime.now(timezone.utc).isoformat()}
+    _supabase_request('POST','twse_shared_ai_reports?on_conflict=report_key',payload,'resolution=merge-duplicates,return=minimal')
+    return {'ok':True,'updatedAt':payload['generated_at'],'date':report['date']}
+
 
 def ask_gemini_json(prompt, system_prompt):
     if not GEMINI_API_KEY:
@@ -751,6 +870,20 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.json_reply(exc.status, {'error':str(exc)})
             except Exception:
                 return self.json_reply(502, {'error':'行情來源驗證暫不可用'})
+        if parsed.path == '/api/chips':
+            args=parse_qs(parsed.query)
+            codes=[c.strip() for c in (args.get('codes') or [''])[0].split(',') if c.strip()]
+            try: return self.json_reply(200,chips_snapshot(codes,force=args.get('refresh')==['1']))
+            except DataError as e: return self.json_reply(e.status,{'error':str(e)})
+            except Exception: return self.json_reply(502,{'error':'法人與外資資料暫不可用'})
+        if parsed.path == '/api/ai/report':
+            try:
+                credential=self.headers.get('Authorization','')
+                if not credential.startswith('Bearer '): return self.json_reply(401,{'error':'請先使用 Google 登入'})
+                verify_google_id_token(credential[7:].strip())
+                return self.json_reply(200,get_cloud_market_report())
+            except DataError as e: return self.json_reply(e.status,{'error':str(e)})
+            except Exception: return self.json_reply(502,{'error':'雲端 AI 日報讀取失敗'})
         if parsed.path == '/api/watchlist':
             try:
                 credential = self.headers.get('Authorization', '')
@@ -803,6 +936,19 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.json_reply(400, {'error':'自選股 JSON 格式錯誤'})
             except Exception:
                 return self.json_reply(502, {'error':'雲端自選股儲存失敗'})
+        if parsed.path == '/api/ai/report':
+            try:
+                size=int(self.headers.get('Content-Length','0'))
+                if size<2 or size>22000: return self.json_reply(400,{'error':'AI 日報內容過長或格式錯誤'})
+                credential=self.headers.get('Authorization','')
+                if not credential.startswith('Bearer '): return self.json_reply(401,{'error':'請先使用 Google 登入'})
+                user=verify_google_id_token(credential[7:].strip())
+                payload=json.loads(self.rfile.read(size))
+                report=payload.get('report') if isinstance(payload,dict) else None
+                return self.json_reply(200,save_cloud_market_report(user,report))
+            except DataError as e: return self.json_reply(e.status,{'error':str(e)})
+            except (ValueError,TypeError): return self.json_reply(400,{'error':'AI 日報 JSON 格式錯誤'})
+            except Exception: return self.json_reply(502,{'error':'雲端 AI 日報儲存失敗'})
         if parsed.path == '/api/ai/generate':
             try:
                 size = int(self.headers.get('Content-Length','0'))
