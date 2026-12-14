@@ -3,7 +3,7 @@ services:
     name: twse-ai-data-api
     runtime: python
     plan: free
-    buildCommand: python -m compileall -q server.py tej_integration.py test_cloud_watchlist.py
+    buildCommand: python -m compileall -q server.py tej_integration.py test_cloud_watchlist.py test_cloud_features.py
     startCommand: python server.py
     healthCheckPath: /api/health
     envVars:
