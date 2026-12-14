@@ -92,3 +92,59 @@ py server.py
 - 本益比相對估值是使用者假設的簡化模型，不是 TEJ 官方目標價或財報 EPS 預測。
 - 均線回測未計手續費、交易稅、滑價、股利、融券成本與停牌限制。
 - 本系統供研究與程式測試，不保證獲利，也不代替投資判斷。
+
+
+## v2.7 更新
+- TEJ HTTP 回應支援 gzip 解壓縮，並解析上游錯誤回應；不會顯示原始壓縮亂碼。
+- TEJ 權限仍獨立由 `TEJ_ALLOWED_EMAILS` 控制。
+- 前端加入手機、平板與桌面響應式樣式；小螢幕導覽列可橫向滑動，資料表可左右滑動。
+- 注意：若 TEJ 仍回 HTTP 400/403，需依清楚顯示的上游訊息確認資料表權限、欄位或查詢參數；程式無法代替 TEJ 帳戶開通權限。
+
+
+## v2.8 更新
+- TEJ 上游 API 請求改為全域排隊，避免同一服務同時送出多筆請求而觸發「禁止並行處理」。個股七張表也改為依序查詢。
+- 切換個股並進入個股終端後，會在頁面顯示完成後重新載入對應 K 線；舊股票的晚到回應不會覆蓋新股票。
+- 盤中參考報價若沒有成交量，保留最近一筆官方盤後成交量，並在欄位標示其為最近盤後資料。
+- 未取得外資／法人資料時不再顯示原本 HTML 內的示範百分比與持股數字。
+- TEJ 個股資料表預設顯示一般表 30 筆、財報 60 筆，並可展開已取得的全部資料。
+- 切換股票時，較晚返回的舊 TEJ 查詢不會覆蓋目前選取股票。
+
+
+## v2.9 UI fixes
+- Quick stock selector pills now re-render immediately after changing the selected stock.
+- Detail-card three-stage calculator action now opens Strategy page, selects the current stock, and scrolls to the calculator.
+- Calculator now renders explicit scenario estimates from the current available quote; stage 2/3 use illustrative -3%/+3% scenarios and are not trading signals.
+- Foreign/institutional data still requires an active TEJ table entitlement and usable rows from the TEJ account. Missing values remain blank rather than being fabricated.
+
+## v2.9 UI corrections
+- The active color of the quick stock selector now updates immediately after a stock change.
+- The detail page's three-stage calculator button now selects the current stock, opens the Strategy page, and scrolls to the calculator.
+- Budget preset buttons now update the calculator input and recalculate.
+- Foreign/institutional metrics remain blank when the TEJ account does not provide authorized data; no placeholder figures are presented as live values.
+
+## v3.2 搜尋選單顯示修正
+
+- 搜尋建議改為固定定位浮層，掛載於 `document.body`，不再受股票卡片、欄位或父層 stacking context 遮擋。
+- 選單貼齊搜尋框下方；若畫面下方空間不足，會自動改顯示在搜尋框上方。
+- 支援視窗縮放、頁面捲動與手機 Visual Viewport（含鍵盤彈出時）重新定位。
+- 選單寬度會限制在目前螢幕可視範圍內。
+
+
+## v3.4 雲端 Gemini 日報與法人資料同步補強
+
+- 新增 `twse_shared_ai_reports`：管理員產生的全市場 Gemini 日報會寫入 Supabase，其他已登入使用者讀取同一份報告；前端每 30 秒檢查更新。
+- 新增 `/api/chips`：由 Render 後端使用 `FINMIND_TOKEN` 取得個股外資持股比例與外資／投信／自營商買賣超，回傳資料日期及來源；快取 15 分鐘。
+- `all_stocks.js` 不再以股票名單載入覆蓋掉原本籌碼同步流程；同步按鈕會同時更新官方行情及法人資料。
+- 加權指數摘要快取與自動刷新間隔調整，避免切換頁籤時強制重抓整組官方 API。
+
+部署前請在 Supabase SQL Editor 重新執行更新後的 `SUPABASE_SETUP.sql`，並確認 Render 已設定 `FINMIND_TOKEN`、`SUPABASE_URL`、`SUPABASE_SERVICE_ROLE_KEY`。FinMind 個股法人買賣超與外資持股比例各有自己的資料日期；法人資料通常晚於收盤更新，畫面應以回傳資料日期為準。此版本不會把投信買賣超誤稱為投信持股比例；若要投信持股比例，需再接 TEJ 對應欄位並核對授權。
+
+
+## 資料真實性與 API 錯誤顯示（v3.5）
+
+- 未取得的價格、法人、持股與估值欄位維持空值，不以 0 當作真實數字。
+- API 回覆 401/403 或明確的 permission/unauthorized 訊息時，畫面顯示「API 權限不足」，不以「尚未同步」混淆。
+- Supabase 回覆 PGRST205 時，顯示「資料表不存在或尚未加入 schema cache」，不誤判為權限不足。請先執行 `SUPABASE_SETUP.sql`。
+- `SUPABASE_URL` 請填專案根網址，例如 `https://<project-ref>.supabase.co`。程式也會自動移除誤貼的 `/rest/v1` 尾綴。
+- 預設股票代號只是搜尋／快速切換捷徑，不代表行情資料；價格只會由成功取得的官方或授權 API 更新。
+- 沒有實際 API 金鑰與帳戶授權時，不宣稱已完成線上資料驗證。
