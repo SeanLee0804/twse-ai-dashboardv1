@@ -71,13 +71,13 @@ function focusPriceTooltip(code){
 function makeEmpty(code, name, market='未知', type='股票') {
  const existing=STOCK_DB[code];
  if(existing) { existing.market=market; existing.stockType=type; return existing; }
- const s={code,name,category:market,price:0,prevClose:0,open:0,high:0,low:0,volume:0,
-    market,stockType:type,foreignPct:0,foreignNetToday:0,trustNetToday:0,dealerNetToday:0,
-    foreignShares:0,foreign20dDiff:0,foreignNet5d:0,foreignNet20d:0,trustNet5d:0,trustNet20d:0,
-    whale400Pct:0,marginUsage:0,marginChange:0,shortBalance:0,trustPct:0,
+ const s={code,name,category:market,price:null,prevClose:null,open:null,high:null,low:null,volume:null,
+    market,stockType:type,foreignPct:null,foreignNetToday:null,trustNetToday:null,dealerNetToday:null,
+    foreignShares:null,foreign20dDiff:null,foreignNet5d:null,foreignNet20d:null,trustNet5d:null,trustNet20d:null,
+    whale400Pct:null,marginUsage:null,marginChange:null,shortBalance:null,trustPct:null,
     isLimitDown:false,isLimitUp:false,dataSource:'尚未取得官方行情',
     desc:'資料以 TWSE／TPEx 官方公告為準',chipStreak:'待取得法人資料',yield:'—',
-    fairRange:'—',targetPrice:0,supportText:'—',eps26:0,eps27:0,
+    fairRange:'—',targetPrice:null,supportText:'—',eps26:null,eps27:null,
     history1D:[],history5D:[],history1M:[],history1Y:[],foreignHist:[],
     thesis:'本系統不提供未經驗證的個股基本面預估。',stagePrices:[0,0,0],rating:'觀察',recType:'NONE'};
  STOCK_DB[code]=s; return s;
@@ -135,7 +135,7 @@ async function loadUniverse(refresh=false){
      if(model.map.has(currentStockCode)) updateSelectedDetails(currentStockCode);
      const newest = mostRecentDay();
      quoteStatus(`官方市場最新資料日 ${newest||'未知'} · 上市／上櫃來源日期可能不同 · 盤中僅追蹤焦點與自選股`, json.isLagging?'text-amber-300':'text-slate-400');
-     void loadMarketSummary(refresh);
+     void loadMarketSummary(false);
      return true;
    }catch(err){
      model.backendOk=false;
@@ -167,9 +167,27 @@ window.getRealMarketAiContext=function(extraCode=''){
  }).filter(Boolean);
 };
 window.syncAllRealFinMindData=async function(notify=false){
- const ok=await loadUniverse(true);
- if(notify)showToast(ok?'已更新可取得的官方交易日行情（請查看交易日期）':'資料更新失敗；請查看全市場狀態提示');
- return ok;
+ const ok=await loadUniverse(Boolean(notify));
+ if(notify) await loadMarketSummary(true);
+ let chipOk=false, chipError='';
+ try {
+   const codes=['2308','2330','2454','3017','2317','0050'];
+   const data=await localFetch('/api/chips?codes='+encodeURIComponent(codes.join(',')));
+   for(const [code,fields] of Object.entries(data.stocks||{})){
+     const stock=STOCK_DB[code];
+     if(stock) Object.assign(stock,fields);
+   }
+   const count=Object.keys(data.stocks||{}).length;
+   chipOk=count>0;
+   if(data.errors && Object.keys(data.errors).length) chipError=Object.entries(data.errors).slice(0,3).map(([code,e])=>`${code}：${typeof e==='string'?e:(e.message||'資料取得失敗')}`).join('；');
+   refreshFocusCards(); renderEnhancedTable(); renderWatchlistPage(); renderTickerTapeAndPills();
+   updateSelectedDetails(currentStockCode);
+ }catch(err){chipError=err.message||'法人資料同步失敗';}
+ const success=ok||chipOk;
+ const permissionDenied=chipError.includes('API 權限不足');
+ updateFinMindStatusUI(success,chipOk?'FinMind 法人／外資資料已更新':permissionDenied?chipError:`行情已更新；法人資料未取得${chipError?'：'+chipError:''}`);
+ if(notify) showToast(chipOk?'官方行情與法人／外資資料同步完成':permissionDenied?chipError:'資料同步失敗：'+(chipError||'請檢查 Render FINMIND_TOKEN'));
+ return success;
 };
 window.fetchRealStockDataFromFinMind=async function(code){
  const item=model.map.get(String(code));if(!item)throw new Error(`${code} 未出現在最新名單`);
@@ -238,20 +256,20 @@ async function refreshOfficialSnapshot(force=false){
   await loadUniverse(true);
   // loadUniverse(force) also refreshes the index summary; this covers cases where
   // the universe request failed before it could schedule that refresh.
-  if(!summaryState.lastRefresh || Date.now()-summaryState.lastRefresh>60*1000) await loadMarketSummary(true);
+  if(!summaryState.lastRefresh || Date.now()-summaryState.lastRefresh>10*60*1000) await loadMarketSummary(false);
 }
 function startQuotePolling(){
   if(liveTimer)clearInterval(liveTimer);
   liveTimer=setInterval(()=>{
     void refreshIntradayQuotes();
     void refreshOfficialSnapshot(false);
-    if(!summaryState.lastRefresh || Date.now()-summaryState.lastRefresh>5*60*1000) void loadMarketSummary(true);
+    if(!summaryState.lastRefresh || Date.now()-summaryState.lastRefresh>10*60*1000) void loadMarketSummary(false);
   },LIVE_REFRESH_MS);
   document.addEventListener('visibilitychange',()=>{
     if(!document.hidden){
       refreshIntradayQuotes();
       void refreshOfficialSnapshot(true);
-      void loadMarketSummary(true);
+      void loadMarketSummary(false);
     }
   });
   refreshIntradayQuotes();
@@ -272,8 +290,11 @@ function refreshFocusCards(){
        pct.classList.remove('bg-emerald-500','bg-red-500','bg-slate-700','text-slate-950','text-white');
        pct.classList.add(prev>0?(item.change>0?'bg-red-500':item.change<0?'bg-emerald-500':'bg-slate-700'):'bg-slate-700', prev>0&&item.change!==0?'text-slate-950':'text-white');
    }
-   textInto('card-'+code+'-fpct','—');
-   textInto('card-'+code+'-inst','法人資料尚未同步');
+   const chip=STOCK_DB[code]||{};
+   textInto('card-'+code+'-fpct',chip.foreignPct!=null&&Number.isFinite(Number(chip.foreignPct))?`${Number(chip.foreignPct).toFixed(2)}%`:'—');
+   const fmt=v=>v==null?'—':`${Number(v)>0?'+':''}${Number(v).toLocaleString('zh-TW')} 張`;
+   textInto('card-'+code+'-inst',`外資 ${fmt(chip.foreignNetToday)} · 投信 ${fmt(chip.trustNetToday)}`);
+   const instEl=$('card-'+code+'-inst');if(instEl)instEl.title=`法人資料日：${chip.institutionalDate||'未取得'}；外資持股資料日：${chip.foreignDate||'未取得'}；來源：${chip.source||'尚未同步'}`;
    const pe=summaryState.valuation[code];
    textInto('card-'+code+'-pe',pe?.pe>0?`${number(pe.pe)} 倍`:'—');
    const pel=$('card-'+code+'-pe');if(pel)pel.title=pe?.date?`${pe.source} · ${pe.date}`:'本益比尚未同步';
@@ -684,13 +705,13 @@ function installEvents(){
 // Before the old dashboard initializes, remove fixed example figures and unsupported chip claims.
 for(const stock of Object.values(STOCK_DB)){
  if(!stock||typeof stock!=='object')continue;
- for(const key of ['price','prevClose','open','high','low','volume','foreignPct','foreignNetToday','trustNetToday','dealerNetToday','foreignShares','foreign20dDiff','foreignNet5d','trustNet5d','marginUsage','whale400Pct','targetPrice','eps26','eps27'])stock[key]=0;
+ for(const key of ['price','prevClose','open','high','low','volume','foreignPct','foreignNetToday','trustNetToday','dealerNetToday','foreignShares','foreign20dDiff','foreignNet5d','foreignNet20d','trustNet5d','trustNet20d','marginUsage','whale400Pct','targetPrice','eps26','eps27'])stock[key]=null;
  for(const key of ['history1D','history5D','history1M','history1Y','foreignHist'])stock[key]=[];
  stock.desc='等待官方資料及公司公告驗證';
  stock.chipStreak='法人資料未同步';
  stock.yield='—';stock.fairRange='—';stock.supportText='—';
  stock.rating='僅供觀察';stock.thesis='未經資料驗證，不提供買賣論點';
- stock.stagePrices=[0,0,0];stock.dataSource='官方行情尚未同步';
+ stock.stagePrices=[null,null,null];stock.dataSource='官方行情尚未同步';
 }
 const previousOnload=window.onload;
 window.onload=async function(){
