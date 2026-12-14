@@ -175,7 +175,11 @@ def _api_json(path, params=None, timeout=24, include_key=True):
             detail = payload.get("error")
             if isinstance(detail, dict):
                 detail = detail.get("message") or detail.get("detail") or "TEJ API 回報錯誤"
-            raise TejError("TEJ API：" + str(detail)[:180], 502)
+            detail_text = str(detail)[:180]
+            lowered = detail_text.lower()
+            if any(term in lowered for term in ("permission", "unauthorized", "forbidden", "no access", "權限不足", "未授權")):
+                raise TejError("API 權限不足：TEJ 帳號未獲得此資料表或功能的存取授權。", 403)
+            raise TejError("TEJ API：" + detail_text, 502)
         return payload
     except HTTPError as exc:
         try:
