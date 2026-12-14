@@ -1,28 +1,26 @@
-TWSE Pro × TEJ v3.0 Test Report
+TWSE Pro × TEJ v3.5 — Test Report
+=================================
 
-- Python compileall (server.py, tej_integration.py, test_tej_integration.py): PASS
-- TEJ integration unit tests: PASS (7/7)
-- JavaScript syntax (all_stocks.js, tej-addon.js): PASS
-- Server local startup: PASS
-- GET /api/health: HTTP 200
-- ZIP integrity: pending final packaging check
+Automated checks:
+- Python compileall: PASS
+- TEJ integration tests: PASS
+- Cloud watchlist tests: PASS
+- Cloud report / chip integration tests: PASS
+- Data-integrity and permission-classification tests: PASS
+- Total unit tests: 17 / 17 PASS
+- Node syntax: all_stocks.js PASS; tej-addon.js PASS
+- render.yaml parse: PASS
+- Supabase URL normalization: PASS
+- FinMind permission response classification: PASS
+- Supabase PGRST205 missing-table classification: PASS
 
-v3.0 market freshness changes:
-- Taiwan post-close official data refresh begins after 14:00, not 15:30.
-- Focus stock prices can fall back to same-day official TWSE daily-K rows only when the returned date exactly matches the expected session date.
-- Index summary selects the newest dated official row; turnover is matched to the selected index date.
-- Explicit refresh bypasses cached universe and index summary values.
-- Browser polls official post-close snapshots every five minutes during the afternoon publication window and refreshes when the tab becomes visible.
+Important live-service limitation:
+- No user API secrets were accessed or embedded.
+- Actual FinMind / TEJ / Supabase live account authorization and data access must be verified after deployment with the user's own environment variables.
+- A passing mocked/unit test does not prove the live account has permission to each dataset.
 
-Data limitations:
-- This remains official daily close data, not guaranteed live tick-by-tick quotes.
-- Holidays and exchange publication delays can still mean the latest official date is the prior trading day; the UI must display the actual source date rather than fabricate a current quote.
-- Foreign/institutional values remain unavailable unless TEJ authorizes the relevant table and returns usable records.
-
-
-v3.1 UI regression checks:
-- Logged-in ticker source uses userState.starredCodes, filtered to loaded stock codes and de-duplicated.
-- Guest ticker retains six default featured symbols.
-- Ticker items are keyboard-focusable buttons and open the selected stock terminal.
-- Empty logged-in watchlist shows an add-to-watchlist hint.
-- Quick-stock pills remain unchanged.
+Data-integrity behavior:
+- Missing numeric fields initialize as null, not zero.
+- API 401/403 and recognized permission errors display explicit API permission-denied messages.
+- Supabase PGRST205 is reported as a missing table/schema-cache issue, not mislabelled as an authorization issue.
+- Default stock-code shortcuts are identifiers only; displayed market values must come from successful data retrieval.
