@@ -1340,13 +1340,13 @@
             ['2308','台達電'],['2330','台積電'],['2454','聯發科'],
             ['3017','奇鋐'],['2317','鴻海'],['0050','元大台灣50']
         ].map(([code,name])=>[code,{
-            code,name,category:'待分類',price:0,prevClose:0,open:0,high:0,low:0,volume:0,
-            foreignPct:0,foreignNetToday:0,trustNetToday:0,dealerNetToday:0,foreignShares:0,
-            foreign20dDiff:0,foreignNet5d:0,trustNet5d:0,whale400Pct:0,marginUsage:0,
-            chipStreak:'資料未同步',targetPrice:0,eps26:0,eps27:0,
+            code,name,category:'待分類',price:null,prevClose:null,open:null,high:null,low:null,volume:null,
+            foreignPct:null,foreignNetToday:null,trustNetToday:null,dealerNetToday:null,foreignShares:null,
+            foreign20dDiff:null,foreignNet5d:null,trustNet5d:null,whale400Pct:null,marginUsage:null,
+            chipStreak:'資料未同步',targetPrice:null,eps26:null,eps27:null,
             yield:'—',fairRange:'—',supportText:'—',rating:'觀察',recType:'NONE',
             desc:'待官方資料驗證',thesis:'未取得資料前不提供具體買賣建議',
-            stagePrices:[0,0,0],history1D:[],history5D:[],history1M:[],history1Y:[],foreignHist:[]
+            stagePrices:[null,null,null],history1D:[],history5D:[],history1M:[],history1Y:[],foreignHist:[]
         }]));
 
         const EXTRA_TW_NAMES = {
@@ -1404,6 +1404,52 @@
         function watchlistApiUrl() {
             const base = String(window.TWSE_PUBLIC_CONFIG?.apiBaseUrl || '').replace(/\/$/, '');
             return base ? base + '/api/watchlist' : '/api/watchlist';
+        }
+        function aiReportApiUrl() {
+            const base = String(window.TWSE_PUBLIC_CONFIG?.apiBaseUrl || '').replace(/\/$/, '');
+            return base ? base + '/api/ai/report' : '/api/ai/report';
+        }
+        async function loadCloudMarketReport(quiet=false) {
+            if (!hasVerifiedGoogleLogin()) return false;
+            const token=sessionStorage.getItem('TWSE_GOOGLE_ID_TOKEN');
+            try {
+                const res=await fetch(aiReportApiUrl(),{headers:{'Authorization':'Bearer '+token},cache:'no-store'});
+                const data=await res.json().catch(()=>({}));
+                if(!res.ok) throw new Error(data.error||`HTTP ${res.status}`);
+                if(data.found && data.report && !data.report.isPlaceholder) {
+                    if(data.updatedAt && data.updatedAt===cloudReportLastUpdated) return true;
+                    cloudReportLastUpdated=data.updatedAt||'';
+                    const report=data.report;
+                    const existing=aiReportsHistory.findIndex(x=>x.date===report.date);
+                    if(existing>=0) aiReportsHistory.splice(existing,1);
+                    aiReportsHistory.unshift(report);
+                    aiReportsHistory=aiReportsHistory.slice(0,60);
+                    activeReportIndex=0;
+                    try { localStorage.setItem(STORAGE_KEY_REPORTS+':'+currentGoogleEmail,JSON.stringify(aiReportsHistory)); } catch(_) {}
+                    renderAiDailyReportSection(); populateReportHistorySelect();
+                    const banner=document.getElementById('visitor-banner-text');
+                    if(banner && hasVerifiedGoogleLogin()) banner.textContent=`已使用 Google 登入：${userState.displayName || currentGoogleEmail}｜自選股與全站 Gemini 日報已連線雲端`;
+                    return true;
+                }
+                return false;
+            } catch(err) {
+                if(!quiet) console.warn('Cloud AI report load failed:',err);
+                return false;
+            }
+        }
+        async function saveCloudMarketReport(report) {
+            if(!hasVerifiedGoogleLogin()) throw new Error('請先登入 Google 才能發布雲端日報');
+            const token=sessionStorage.getItem('TWSE_GOOGLE_ID_TOKEN');
+            const res=await fetch(aiReportApiUrl(),{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({report}),cache:'no-store'});
+            const data=await res.json().catch(()=>({}));
+            if(!res.ok) throw new Error(data.error||`HTTP ${res.status}`);
+            return data;
+        }
+        let cloudReportPoller=null;
+        let cloudReportLastUpdated='';
+        function startCloudReportPolling() {
+            if(cloudReportPoller) clearInterval(cloudReportPoller);
+            cloudReportPoller=setInterval(()=>{if(hasVerifiedGoogleLogin()) loadCloudMarketReport(true);},30000);
         }
         async function loadCloudWatchlistOnLogin() {
             cloudWatchlistReady = false;
@@ -1697,6 +1743,8 @@
             guestModeActive = false;
             loadMemberReports();
             await loadCloudWatchlistOnLogin();
+            await loadCloudMarketReport(true);
+            startCloudReportPolling();
             saveLocalData();
             enforceAdminAccessUI();
             refreshAllViews();
@@ -1723,6 +1771,8 @@
                 guestModeActive = false;
                 loadMemberReports();
                 await loadCloudWatchlistOnLogin();
+                await loadCloudMarketReport(true);
+                startCloudReportPolling();
                 enforceAdminAccessUI();
                 refreshAllViews();
             } catch (_) {
@@ -1737,6 +1787,7 @@
         function signOutGoogleUser() {
             cloudWatchlistReady = false;
             if (cloudWatchlistTimer) clearTimeout(cloudWatchlistTimer);
+            if (cloudReportPoller) clearInterval(cloudReportPoller);
             currentGoogleEmail = '';
             guestModeActive = true;
             sessionStorage.removeItem('TWSE_GOOGLE_ID_TOKEN');
@@ -2013,7 +2064,12 @@
                 saveLocalData();
                 renderAiDailyReportSection();
                 populateReportHistorySelect();
-                showToast(`已成功生成 ${todayStr} AI 日報`);
+                try {
+                    await saveCloudMarketReport(newReport);
+                    showToast(`已生成並發布 ${todayStr} 全站 Gemini AI 日報，其他登入使用者將同步看到`);
+                } catch (cloudErr) {
+                    showToast(`AI 日報已生成並保存在本機，但雲端發布失敗：${cloudErr.message}`);
+                }
             } catch (err) {
                 console.error('AI report generation failed:', err);
                 showToast(`AI 生成失敗：${err.message || '未知錯誤'}`);
