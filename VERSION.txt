@@ -1,5 +1,1 @@
-TWSE Pro × TEJ v3.1
-
-Feature update: logged-in members see their own starred stocks in the top horizontal quote strip. Guests retain the default featured stocks. Each ticker is clickable and opens that stock terminal. Favorites continue to use the existing per-account browser-local profile storage.
-
-Based on v3.0 Market Freshness Fix.
+TWSE Pro × TEJ v3.5 — Strict Real Data & Explicit API Permission Status
